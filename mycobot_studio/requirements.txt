@@ -1,0 +1,8 @@
+# Runtime dependencies (same as pyproject.toml). Install with: python -m pip install -r requirements.txt
+flask>=3.0
+pymycobot>=3.6.8,<4
+pyserial>=3.5
+numpy>=1.24,<2
+opencv-contrib-python==4.6.0.66
+# Offline English speech (optional; Studio runs without it and just stays silent)
+piper-tts>=1.2

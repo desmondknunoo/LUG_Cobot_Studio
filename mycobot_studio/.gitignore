@@ -1,0 +1,23 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv*/
+build/
+dist/
+*.log
+
+# Large downloaded assets (scripts/fetch_assets.py puts them here)
+mycobot_studio/resources/voices/*.onnx
+mycobot_studio/resources/voices/*.onnx.json
+mycobot_studio/resources/voices/mms-tts-aka/
+mycobot_studio/resources/yolo/*.onnx
+mycobot_studio/resources/yolo/coco.names
+
+# Local backups / user data never belong in the repo
+backup_*/
+speech.json
+studio_settings.json
+/vision_config*.json
+/models/voices/
+/models/*.onnx

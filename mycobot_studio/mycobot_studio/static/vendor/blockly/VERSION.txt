@@ -1,0 +1,5 @@
+﻿Blockly 11.2.1, from the npm package blockly@11.2.1 (npm pack blockly@11.2.1).
+Files: blockly.min.js (core + blocks + English messages), python_compressed.js (Python generator).
+Copyright: the Blockly authors (see the upstream repository). Licensed under the Apache License, Version 2.0:
+https://www.apache.org/licenses/LICENSE-2.0
+Source: https://github.com/google/blockly

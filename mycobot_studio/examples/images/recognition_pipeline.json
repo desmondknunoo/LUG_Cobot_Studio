@@ -1,0 +1,27 @@
+{
+  "name": "LUG Cobot Studio picture-card recognition",
+  "implemented_in": "vision.py: Vision.image_detect, Vision._card_blobs, Vision._card_thumb, Vision._card_similarity, Vision.learn_card",
+  "walkthrough_script": "examples/images/how_recognition_works.py",
+  "references": {
+    "folder": "models/cards/<bin>/<name>.jpeg",
+    "bins": {"A": "recyclable", "B": "hazardous", "C": "kitchen waste", "D": "other"},
+    "label": "file name without extension and without a trailing _2/_3 suffix, underscores become spaces",
+    "how_to_add": "Learn card button, block 'AiKit: learn the card in view as ... for bin ...', or POST /api/cards {name, bin}: the single card in the zone is cropped from the live frame and saved; no training step"
+  },
+  "steps": [
+    {"step": 1, "name": "frame", "what": "camera frame upscaled 1.5x and cropped to the Camera Zone between the two ArUco markers",
+     "parameters": {"scale": 1.5, "crop_factors_[top,bottom,left,right]": [0.78, 1.1, 0.88, 1.06]}},
+    {"step": 2, "name": "segment", "what": "blobs that differ from the zone background; background = median grey of a 10% strip inside the zone edges",
+     "parameters": {"difference_threshold": 35, "closing_kernel_px": 25, "min_area_fraction": 0.005, "drop_blobs_touching_border": true, "drop_blobs_within_marker_sides": 1.3, "max_candidates": 6}},
+    {"step": 3, "name": "thumbnail", "what": "crop (15% margin) and each reference resized to 96x96 grey, 3x3 Gaussian blur, zero mean / unit std",
+     "parameters": {"size_px": 96, "margin_fraction": 0.15}},
+    {"step": 4, "name": "compare", "what": "normalised cross-correlation mean(live*ref), best of 4 rotations (0/90/180/270); plus SIFT keypoint bonus",
+     "parameters": {"rotations": [0, 90, 180, 270], "sift_lowe_ratio": 0.75, "sift_bonus_per_match": 0.01, "sift_bonus_max": 0.30, "sift_min_keypoints_in_crop": 8}},
+    {"step": 5, "name": "decide", "what": "highest-scoring reference wins if score >= threshold, else 'unknown card'",
+     "parameters": {"min_score": 0.45, "optional_target_filter": "substring of the reference name (block/API 'target')"}},
+    {"step": 6, "name": "act", "what": "speak the name, map blob centre pixel -> arm mm with the learned calibration, descend to card height, pump on, rise 8 cm, carry pose, camera check, drop in bin",
+     "parameters": {"pick_z_cards_mm": 79, "pick_z_cubes_mm": 117, "lift_mm": 80, "grab_check_radius_mm": 25, "retry_offsets_mm": [[0, 0], [6, 0], [0, -6], [-6, 0], [0, 6], [6, -6], [6, 6], [-6, -6], [-6, 6], [12, 0], [0, -12], [-12, 0], [0, 12]]}}
+  ],
+  "speech": {"english": "Piper en_US-lessac-medium (offline ONNX)", "twi": "Meta MMS-TTS Akan (offline ONNX, CC BY-NC 4.0) with the twi_phrases word list in speech.json", "other_ghanaian_languages": "GhanaNLP Khaya API (needs key)"},
+  "verified": "2026-11-09: alarm clock card learned live (141 keypoints), recognised, announced and picked into bin D; tomatoes recognised next"
+}

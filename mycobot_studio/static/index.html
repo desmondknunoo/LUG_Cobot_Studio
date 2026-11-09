@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LUG Cobot Studio</title>
+<link rel="icon" type="image/png" href="brand/lug_shield.png">
+<link rel="stylesheet" href="style.css?v=studio-theme">
+<link rel="stylesheet" href="speech_chat.css">
+<script src="https://unpkg.com/blockly@11.2.1/blockly.min.js"></script>
+<script src="https://unpkg.com/blockly@11.2.1/python_compressed.js"></script>
+</head>
+<body>
+<div id="splash" role="dialog" aria-label="LUG Cobot Studio is starting" title="Click to skip">
+  <div class="splash-card">
+    <div class="about-hero">
+      <img src="brand/lug_logo.jpg" alt="Lancaster University Ghana" class="about-logo">
+      <img src="brand/cobot-arm.svg" alt="" class="about-arm">
+      <h1 class="splash-title">LUG Cobot Studio</h1>
+      <p class="about-desc">Block programming, jog control and AiKit vision.</p>
+    </div>
+    <div class="splash-loading">
+      <p class="splash-state" id="splashState">Starting…</p>
+      <div class="splash-bar" aria-hidden="true"><i></i></div>
+    </div>
+  </div>
+</div>
+<header>
+  <div class="brand">
+    <img src="brand/lug_logo.jpg" alt="Lancaster University Ghana" class="brand-logo">
+    <span class="brand-name"><span class="eyebrow">Lancaster University Ghana</span><strong>LUG Cobot Studio</strong></span>
+  </div>
+  <div class="runbar">
+    <span id="runState" class="badge">idle</span>
+    <button id="run" class="primary">▶ Run blocks</button>
+    <button id="stopProg" class="danger" title="Stop program, vision and arm motion">■ Stop</button>
+    <button id="themeToggle" type="button" aria-label="Dark mode" aria-pressed="false">Dark mode</button>
+    <button id="aboutBtn" title="About this app and credits">About</button>
+  </div>
+</header>
+<section class="conn" aria-label="Robot connection">
+  <span class="eyebrow">Robot connection</span>
+  <label class="conn-field">Model
+    <select id="model" title="Robot model: sets the driver, baud rate, joints, limits, tools and AiKit poses" disabled><option value="">Loading robot models…</option></select>
+  </label>
+  <div class="conn-port">
+    <label class="conn-field">Serial port <select id="port"><option value="">Select a port</option></select></label>
+    <button id="refreshPorts" aria-label="Rescan serial ports" title="Rescan serial ports">⟳</button>
+  </div>
+  <label class="conn-field">Baud rate <select id="baud"><option>115200</option><option>1000000</option></select></label>
+  <button id="connect" class="primary">Connect</button>
+  <span id="connState" class="badge">○ not connected</span>
+</section>
+<dialog id="aboutDlg" class="about" aria-labelledby="aboutTitle">
+  <div class="about-hero">
+    <img src="brand/lug_logo.jpg" alt="Lancaster University Ghana" class="about-logo">
+    <img src="brand/cobot-arm.svg" alt="" class="about-arm">
+    <h2 id="aboutTitle">LUG Cobot Studio</h2>
+    <p class="about-desc">Block programming, jog control and AiKit vision.</p>
+  </div>
+  <div class="about-details">
+    <dl>
+      <dt><label for="aboutModel">Robot model</label></dt><dd><select id="aboutModel" disabled><option value="">Loading robot models…</option></select></dd>
+    </dl>
+    <h3>Credits</h3>
+    <p class="about-dev"><b>Desmond Kwame Nunoo</b><br>Emerging Technologies Centre Coordinator</p>
+    <p>Lancaster University Ghana</p>
+    <p class="about-small">Credits: pymycobot, AiKit sample programs, Google Blockly, OpenCV and Flask. Speech by Piper, Meta MMS (Twi) and GhanaNLP Khaya.</p>
+    <form method="dialog"><button class="primary" autofocus>Close</button></form>
+  </div>
+</dialog>
+<div id="modelNote" class="modelnote" hidden></div>
+
+<main>
+  <section id="workspace" aria-labelledby="workspaceTitle">
+    <div class="workspace-heading">
+      <h2 id="workspaceTitle">Program workspace</h2>
+      <div class="seg" id="viewSwitch" role="tablist" aria-label="Program view">
+        <button data-view="blocks" class="on" role="tab" title="Edit the program as blocks">Blocks</button>
+        <button data-view="python" role="tab" title="See (and edit / run) the Python the blocks generate">Python</button>
+        <button data-view="json" role="tab" title="See and edit the program file (JSON); Apply loads it back into blocks">JSON</button>
+      </div>
+    </div>
+    <div class="wsbar">
+      <div class="ws-group">
+        <input id="wsName" aria-label="Program name" placeholder="Program name">
+        <button id="saveWs">Save</button>
+        <select id="savedList" aria-label="Saved programs"></select>
+        <button id="deleteWs" aria-label="Delete saved program" title="Delete the selected saved program">🗑</button>
+      </div>
+      <div class="ws-group">
+        <button id="btnCapture" title="Insert a 'move joints' block with the arm's current pose">+ Current pose</button>
+        <button id="download">Download</button>
+        <label class="filebtn"><span>Upload</span><input id="upload" type="file" accept=".json" aria-label="Upload program"></label>
+        <button id="clearWs">Clear</button>
+      </div>
+    </div>
+    <div id="blocklyDiv"></div>
+    <section id="textView" aria-labelledby="tvTitle" hidden>
+      <div class="tvbar">
+        <h3 id="tvTitle">Python editor</h3>
+        <div class="tv-actions">
+          <button id="tvTreeToggle" type="button" aria-controls="tvTree" aria-pressed="false" hidden>Tree view</button>
+          <button id="tvCopy">Copy</button>
+          <button id="tvDownload">Download code</button>
+          <button id="tvReset" title="Discard text edits and regenerate from blocks">Reset from blocks</button>
+          <button id="tvApply" class="primary" title="Load this JSON into the block editor">Apply to blocks</button>
+        </div>
+      </div>
+      <div class="tv-code">
+        <pre id="tvHighlight" aria-hidden="true"></pre>
+        <textarea id="tvText" aria-labelledby="tvTitle" aria-describedby="tvNote" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      </div>
+      <div id="tvTree" role="region" aria-label="JSON data tree" hidden></div>
+      <p id="tvNote" class="hint"></p>
+    </section>
+  </section>
+
+  <aside id="panel" aria-labelledby="panelTitle">
+    <h2 id="panelTitle">Robot controls</h2>
+    <details open>
+      <summary>Jog and tools</summary>
+      <div class="row"><label>speed <b id="jogSpeedVal">50</b></label><input id="jogSpeed" type="range" min="1" max="100" value="50"></div>
+      <div class="row small"><label>step</label><input id="stepDeg" type="number" value="5" step="1"> °&nbsp; <input id="stepMm" type="number" value="10" step="1"> mm</div>
+      <div class="jog">
+        <!-- joint and axis rows are built from the selected robot model (see applyProfile in app.js) -->
+        <div class="col"><div class="jh">joints (°)</div><div id="jointRows"></div></div>
+        <div class="col"><div class="jh">tool (mm / °)</div><div id="axisRows"></div></div>
+      </div>
+      <div class="btns">
+        <button id="btnZero">Zero pose</button><button id="btnObserve">Observe pose</button>
+        <button id="btnRelease">Release servos</button><button id="btnPowerOn">Power on</button>
+        <button id="btnPumpOn" data-tool="pump">Pump on</button><button id="btnPumpOff" data-tool="pump">Pump off</button>
+        <button id="btnGripOpen" data-tool="gripper">Gripper open</button><button id="btnGripClose" data-tool="gripper">Gripper close</button>
+        <label class="led" data-tool="led">LED <input id="ledColor" type="color" value="#00ff00"></label>
+      </div>
+      <div class="mono" id="anglesLine">angles: —</div>
+      <div class="mono" id="coordsLine">coords: —</div>
+      <div class="mono" id="limitsLine"></div>
+    </details>
+
+    <details open>
+      <summary>AiKit vision</summary>
+      <img id="video" alt="AiKit camera feed">
+      <div class="row">
+        <select id="visMode"><option value="color">colour</option><option value="shape">shape</option><option value="yolov5">YOLOv5</option><option value="qr">QR / ArUco id</option><option value="image">picture card</option></select>
+        <select id="visBin" title="Where to drop: the zone the detector assigns, or a fixed bin"><option value="">bin: auto</option><option value="A">bin A</option><option value="B">bin B</option><option value="C">bin C</option><option value="D">bin D</option></select>
+        <button id="visOnce" class="primary">Pick once</button>
+        <button id="visStart">Auto pick</button>
+        <button id="visDry" title="Detect and park the pump 3 cm above the object without picking">Dry run</button>
+        <button id="visStop">Stop</button>
+        <button id="btnCam">Camera off</button>
+      </div>
+      <div class="mono" id="visState">idle</div>
+      <div class="mono" id="visLast"></div>
+      <div class="row small">
+        <label>camera</label><select id="camIndex" title="Which USB camera to use"><option value="0">USB camera 0</option></select>
+        <button id="btnCamScan" title="Look for USB cameras (takes a few seconds)">Scan</button>
+      </div>
+      <div class="row small">
+        <label>offset x</label><input id="camX" type="number" step="0.5">
+        <label>y</label><input id="camY" type="number" step="0.5">
+        <label>pick z</label><input id="pickZ" type="number" step="0.5">
+        <button id="saveVisCfg">Save</button>
+        <button id="teachOffset" title="After a missed pick: jog the pump tip onto the cube, then press this">Teach offset from pump</button>
+      </div>
+      <div class="row small">
+        <label>learn card</label><input id="cardName" placeholder="name, e.g. alarm clock" style="width:150px">
+        <select id="cardBin"><option value="A">bin A</option><option value="B">bin B</option><option value="C">bin C</option><option value="D">bin D</option></select>
+        <button id="learnCard" title="Put ONE picture card in the zone, then press: it is photographed and added to the known cards">Learn card</button>
+        <span id="cardCount" class="mono"></span>
+      </div>
+      <p class="hint">Needs the AiKit board with its two ArUco markers in view. If a pick lands off-centre, jog the pump tip onto the cube and press <b>Teach offset from pump</b>; the offsets are corrected and saved for this mode and robot model.</p>
+      <p class="hint warn" id="aikitNote" hidden></p>
+    </details>
+
+    <details open id="chatBox">
+      <summary>Robot chat <span id="chatLang" class="chat-lang"></span> <button id="chatClear" class="tiny">clear</button></summary>
+      <div id="chatLog" class="chat-log" aria-live="polite">
+        <p class="chat-empty">Whatever the robot says shows up here, written in the language it speaks, with the English underneath.</p>
+      </div>
+      <form id="chatForm" class="chat-input">
+        <input id="chatText" placeholder="Type something for the robot to say…" autocomplete="off">
+        <button class="primary">Send</button>
+      </form>
+    </details>
+
+    <details>
+      <summary>Speech</summary>
+      <div class="row">
+        <label>language</label>
+        <select id="spLang"></select>
+        <label><input id="spAnnounce" type="checkbox" checked> announce picks</label>
+        <label><input id="spEnabled" type="checkbox" checked> enabled</label>
+      </div>
+      <div class="row">
+        <input id="spText" placeholder="text to say" value="red cube">
+        <button id="spSay">Say</button>
+      </div>
+      <div class="row small">
+        <label>GhanaNLP key</label><input id="spKey" type="password" placeholder="paste API key" style="width:200px">
+        <button id="spSave">Save</button>
+        <span id="spKeyState" class="mono"></span>
+      </div>
+      <p class="hint">English (Piper) and Twi (Meta's MMS Akan voice, non-commercial licence) are spoken offline. English phrases such as "red cube" are turned into Twi with the word list <code>twi_phrases</code> in speech.json; Twi typed into the box is spoken as written. Ewe, Ga, Dagbani, Hausa use GhanaNLP's Khaya API (free key from translation.ghananlp.org, needs internet); with a key saved, Twi uses GhanaNLP's translator too.</p>
+    </details>
+
+    <details>
+      <summary>Python (generated)</summary>
+      <textarea id="code" readonly spellcheck="false"></textarea>
+      <div class="row"><button id="copyCode">Copy</button></div>
+    </details>
+
+    <details open>
+      <summary>Console <button id="clearLog" class="tiny">clear</button></summary>
+      <pre id="console"></pre>
+    </details>
+  </aside>
+</main>
+<div id="toast"></div>
+<script src="blocks.js"></script>
+<script src="app.js?v=studio-theme"></script>
+<script src="speech_chat.js"></script>
+<script>
+  document.getElementById("aboutBtn").addEventListener("click", () => document.getElementById("aboutDlg").showModal());
+  document.getElementById("aboutDlg").addEventListener("click", (e) => { if (e.target.id === "aboutDlg") e.target.close(); });
+</script>
+</body>
+</html>

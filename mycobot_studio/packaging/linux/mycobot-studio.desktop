@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=myCobot Studio
+GenericName=Robot arm programming
+Comment=Block programming, jog panel and AiKit vision for Elephant Robotics arms
+Exec=/usr/bin/mycobot-studio
+Icon=mycobot-studio
+Terminal=false
+Categories=Development;Education;Robotics;Science;
+Keywords=myCobot;robot;Blockly;AiKit;Elephant;
+StartupNotify=false

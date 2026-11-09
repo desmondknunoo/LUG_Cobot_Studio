@@ -1,0 +1,76 @@
+{
+  "camera_index": 0,
+  "modes": {
+    "color": {
+      "camera_x": 170.2,
+      "camera_y": 22.3,
+      "crop": [
+        0.78,
+        1.1,
+        0.86,
+        1.08
+      ],
+      "pick_z": 117,
+      "check_z": 117,
+      "scale_x": 0.51,
+      "scale_y": 1.25
+    },
+    "shape": {
+      "camera_x": 170.2,
+      "camera_y": 22.3,
+      "crop": [
+        0.78,
+        1.1,
+        0.88,
+        1.06
+      ],
+      "pick_z": 79,
+      "check_z": 79,
+      "scale_x": 0.51,
+      "scale_y": 1.25
+    },
+    "yolov5": {
+      "camera_x": 170.2,
+      "camera_y": 22.3,
+      "crop": [
+        0.78,
+        1.1,
+        0.88,
+        1.06
+      ],
+      "pick_z": 117,
+      "check_z": 117,
+      "scale_x": 0.51,
+      "scale_y": 1.25
+    },
+    "qr": {
+      "camera_x": 170.2,
+      "camera_y": 22.3,
+      "crop": [
+        0.78,
+        1.1,
+        0.86,
+        1.08
+      ],
+      "pick_z": 117,
+      "check_z": 117,
+      "exposure": -7,
+      "scale_x": 0.51,
+      "scale_y": 1.25
+    },
+    "image": {
+      "camera_x": 170.2,
+      "camera_y": 22.3,
+      "crop": [
+        0.78,
+        1.1,
+        0.88,
+        1.06
+      ],
+      "pick_z": 79,
+      "check_z": 79,
+      "scale_x": 0.51,
+      "scale_y": 1.25
+    }
+  }
+}

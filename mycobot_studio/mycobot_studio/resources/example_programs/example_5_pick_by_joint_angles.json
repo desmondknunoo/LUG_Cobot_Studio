@@ -1,0 +1,714 @@
+{
+ "blocks": {
+  "languageVersion": 0,
+  "blocks": [
+   {
+    "type": "text_print",
+    "inputs": {
+     "TEXT": {
+      "shadow": {
+       "type": "text",
+       "fields": {
+        "TEXT": "pick and place by joint angles - re-teach the 4 poses with '+ current pose' for your own setup"
+       }
+      }
+     }
+    },
+    "next": {
+     "block": {
+      "type": "mc_led",
+      "inputs": {
+       "R": {
+        "shadow": {
+         "type": "math_number",
+         "fields": {
+          "NUM": 0
+         }
+        }
+       },
+       "G": {
+        "shadow": {
+         "type": "math_number",
+         "fields": {
+          "NUM": 0
+         }
+        }
+       },
+       "B": {
+        "shadow": {
+         "type": "math_number",
+         "fields": {
+          "NUM": 255
+         }
+        }
+       }
+      },
+      "next": {
+       "block": {
+        "type": "mc_pose",
+        "fields": {
+         "POSE": "zero"
+        },
+        "inputs": {
+         "SPEED": {
+          "shadow": {
+           "type": "math_number",
+           "fields": {
+            "NUM": 30
+           }
+          }
+         }
+        },
+        "next": {
+         "block": {
+          "type": "text_print",
+          "inputs": {
+           "TEXT": {
+            "shadow": {
+             "type": "text",
+             "fields": {
+              "TEXT": "hover above the pick point"
+             }
+            }
+           }
+          },
+          "next": {
+           "block": {
+            "type": "mc_send_angles",
+            "fields": {
+             "WAIT": "TRUE"
+            },
+            "inputs": {
+             "J1": {
+              "shadow": {
+               "type": "math_number",
+               "fields": {
+                "NUM": 20.12
+               }
+              }
+             },
+             "J2": {
+              "shadow": {
+               "type": "math_number",
+               "fields": {
+                "NUM": -97.99
+               }
+              }
+             },
+             "J3": {
+              "shadow": {
+               "type": "math_number",
+               "fields": {
+                "NUM": -127
+               }
+              }
+             },
+             "J4": {
+              "shadow": {
+               "type": "math_number",
+               "fields": {
+                "NUM": 145
+               }
+              }
+             },
+             "J5": {
+              "shadow": {
+               "type": "math_number",
+               "fields": {
+                "NUM": 7.64
+               }
+              }
+             },
+             "J6": {
+              "shadow": {
+               "type": "math_number",
+               "fields": {
+                "NUM": 70.52
+               }
+              }
+             },
+             "SPEED": {
+              "shadow": {
+               "type": "math_number",
+               "fields": {
+                "NUM": 30
+               }
+              }
+             }
+            },
+            "next": {
+             "block": {
+              "type": "text_print",
+              "inputs": {
+               "TEXT": {
+                "shadow": {
+                 "type": "text",
+                 "fields": {
+                  "TEXT": "down onto the cube"
+                 }
+                }
+               }
+              },
+              "next": {
+               "block": {
+                "type": "mc_send_angles",
+                "fields": {
+                 "WAIT": "TRUE"
+                },
+                "inputs": {
+                 "J1": {
+                  "shadow": {
+                   "type": "math_number",
+                   "fields": {
+                    "NUM": 20.12
+                   }
+                  }
+                 },
+                 "J2": {
+                  "shadow": {
+                   "type": "math_number",
+                   "fields": {
+                    "NUM": -97.99
+                   }
+                  }
+                 },
+                 "J3": {
+                  "shadow": {
+                   "type": "math_number",
+                   "fields": {
+                    "NUM": -145
+                   }
+                  }
+                 },
+                 "J4": {
+                  "shadow": {
+                   "type": "math_number",
+                   "fields": {
+                    "NUM": 145
+                   }
+                  }
+                 },
+                 "J5": {
+                  "shadow": {
+                   "type": "math_number",
+                   "fields": {
+                    "NUM": 7.64
+                   }
+                  }
+                 },
+                 "J6": {
+                  "shadow": {
+                   "type": "math_number",
+                   "fields": {
+                    "NUM": 70.52
+                   }
+                  }
+                 },
+                 "SPEED": {
+                  "shadow": {
+                   "type": "math_number",
+                   "fields": {
+                    "NUM": 20
+                   }
+                  }
+                 }
+                },
+                "next": {
+                 "block": {
+                  "type": "mc_pump",
+                  "fields": {
+                   "STATE": "on"
+                  },
+                  "next": {
+                   "block": {
+                    "type": "mc_led",
+                    "inputs": {
+                     "R": {
+                      "shadow": {
+                       "type": "math_number",
+                       "fields": {
+                        "NUM": 0
+                       }
+                      }
+                     },
+                     "G": {
+                      "shadow": {
+                       "type": "math_number",
+                       "fields": {
+                        "NUM": 255
+                       }
+                      }
+                     },
+                     "B": {
+                      "shadow": {
+                       "type": "math_number",
+                       "fields": {
+                        "NUM": 0
+                       }
+                      }
+                     }
+                    },
+                    "next": {
+                     "block": {
+                      "type": "wait_seconds",
+                      "inputs": {
+                       "SEC": {
+                        "shadow": {
+                         "type": "math_number",
+                         "fields": {
+                          "NUM": 1.5
+                         }
+                        }
+                       }
+                      },
+                      "next": {
+                       "block": {
+                        "type": "text_print",
+                        "inputs": {
+                         "TEXT": {
+                          "shadow": {
+                           "type": "text",
+                           "fields": {
+                            "TEXT": "lift (keeping J1/J6 from the pick)"
+                           }
+                          }
+                         }
+                        },
+                        "next": {
+                         "block": {
+                          "type": "mc_send_angles",
+                          "fields": {
+                           "WAIT": "TRUE"
+                          },
+                          "inputs": {
+                           "J1": {
+                            "block": {
+                             "type": "mc_get_angle",
+                             "fields": {
+                              "JOINT": "1"
+                             }
+                            }
+                           },
+                           "J6": {
+                            "block": {
+                             "type": "mc_get_angle",
+                             "fields": {
+                              "JOINT": "6"
+                             }
+                            }
+                           },
+                           "J2": {
+                            "shadow": {
+                             "type": "math_number",
+                             "fields": {
+                              "NUM": -97.99
+                             }
+                            }
+                           },
+                           "J3": {
+                            "shadow": {
+                             "type": "math_number",
+                             "fields": {
+                              "NUM": -127
+                             }
+                            }
+                           },
+                           "J4": {
+                            "shadow": {
+                             "type": "math_number",
+                             "fields": {
+                              "NUM": 145
+                             }
+                            }
+                           },
+                           "J5": {
+                            "shadow": {
+                             "type": "math_number",
+                             "fields": {
+                              "NUM": 7.64
+                             }
+                            }
+                           },
+                           "SPEED": {
+                            "shadow": {
+                             "type": "math_number",
+                             "fields": {
+                              "NUM": 20
+                             }
+                            }
+                           }
+                          },
+                          "next": {
+                           "block": {
+                            "type": "text_print",
+                            "inputs": {
+                             "TEXT": {
+                              "shadow": {
+                               "type": "text",
+                               "fields": {
+                                "TEXT": "hover above the drop point"
+                               }
+                              }
+                             }
+                            },
+                            "next": {
+                             "block": {
+                              "type": "mc_send_angles",
+                              "fields": {
+                               "WAIT": "TRUE"
+                              },
+                              "inputs": {
+                               "J1": {
+                                "shadow": {
+                                 "type": "math_number",
+                                 "fields": {
+                                  "NUM": 65
+                                 }
+                                }
+                               },
+                               "J2": {
+                                "shadow": {
+                                 "type": "math_number",
+                                 "fields": {
+                                  "NUM": -40
+                                 }
+                                }
+                               },
+                               "J3": {
+                                "shadow": {
+                                 "type": "math_number",
+                                 "fields": {
+                                  "NUM": -150
+                                 }
+                                }
+                               },
+                               "J4": {
+                                "shadow": {
+                                 "type": "math_number",
+                                 "fields": {
+                                  "NUM": 70
+                                 }
+                                }
+                               },
+                               "J5": {
+                                "shadow": {
+                                 "type": "math_number",
+                                 "fields": {
+                                  "NUM": 0
+                                 }
+                                }
+                               },
+                               "J6": {
+                                "shadow": {
+                                 "type": "math_number",
+                                 "fields": {
+                                  "NUM": 50
+                                 }
+                                }
+                               },
+                               "SPEED": {
+                                "shadow": {
+                                 "type": "math_number",
+                                 "fields": {
+                                  "NUM": 30
+                                 }
+                                }
+                               }
+                              },
+                              "next": {
+                               "block": {
+                                "type": "text_print",
+                                "inputs": {
+                                 "TEXT": {
+                                  "shadow": {
+                                   "type": "text",
+                                   "fields": {
+                                    "TEXT": "down"
+                                   }
+                                  }
+                                 }
+                                },
+                                "next": {
+                                 "block": {
+                                  "type": "mc_send_angles",
+                                  "fields": {
+                                   "WAIT": "TRUE"
+                                  },
+                                  "inputs": {
+                                   "J1": {
+                                    "shadow": {
+                                     "type": "math_number",
+                                     "fields": {
+                                      "NUM": 65
+                                     }
+                                    }
+                                   },
+                                   "J2": {
+                                    "shadow": {
+                                     "type": "math_number",
+                                     "fields": {
+                                      "NUM": -40
+                                     }
+                                    }
+                                   },
+                                   "J3": {
+                                    "shadow": {
+                                     "type": "math_number",
+                                     "fields": {
+                                      "NUM": -150
+                                     }
+                                    }
+                                   },
+                                   "J4": {
+                                    "shadow": {
+                                     "type": "math_number",
+                                     "fields": {
+                                      "NUM": 75
+                                     }
+                                    }
+                                   },
+                                   "J5": {
+                                    "shadow": {
+                                     "type": "math_number",
+                                     "fields": {
+                                      "NUM": 0
+                                     }
+                                    }
+                                   },
+                                   "J6": {
+                                    "shadow": {
+                                     "type": "math_number",
+                                     "fields": {
+                                      "NUM": 50
+                                     }
+                                    }
+                                   },
+                                   "SPEED": {
+                                    "shadow": {
+                                     "type": "math_number",
+                                     "fields": {
+                                      "NUM": 20
+                                     }
+                                    }
+                                   }
+                                  },
+                                  "next": {
+                                   "block": {
+                                    "type": "mc_pump",
+                                    "fields": {
+                                     "STATE": "off"
+                                    },
+                                    "next": {
+                                     "block": {
+                                      "type": "mc_led",
+                                      "inputs": {
+                                       "R": {
+                                        "shadow": {
+                                         "type": "math_number",
+                                         "fields": {
+                                          "NUM": 255
+                                         }
+                                        }
+                                       },
+                                       "G": {
+                                        "shadow": {
+                                         "type": "math_number",
+                                         "fields": {
+                                          "NUM": 0
+                                         }
+                                        }
+                                       },
+                                       "B": {
+                                        "shadow": {
+                                         "type": "math_number",
+                                         "fields": {
+                                          "NUM": 0
+                                         }
+                                        }
+                                       }
+                                      },
+                                      "next": {
+                                       "block": {
+                                        "type": "wait_seconds",
+                                        "inputs": {
+                                         "SEC": {
+                                          "shadow": {
+                                           "type": "math_number",
+                                           "fields": {
+                                            "NUM": 0.5
+                                           }
+                                          }
+                                         }
+                                        },
+                                        "next": {
+                                         "block": {
+                                          "type": "mc_send_angles",
+                                          "fields": {
+                                           "WAIT": "TRUE"
+                                          },
+                                          "inputs": {
+                                           "J1": {
+                                            "shadow": {
+                                             "type": "math_number",
+                                             "fields": {
+                                              "NUM": 65
+                                             }
+                                            }
+                                           },
+                                           "J2": {
+                                            "shadow": {
+                                             "type": "math_number",
+                                             "fields": {
+                                              "NUM": -40
+                                             }
+                                            }
+                                           },
+                                           "J3": {
+                                            "shadow": {
+                                             "type": "math_number",
+                                             "fields": {
+                                              "NUM": -150
+                                             }
+                                            }
+                                           },
+                                           "J4": {
+                                            "shadow": {
+                                             "type": "math_number",
+                                             "fields": {
+                                              "NUM": 70
+                                             }
+                                            }
+                                           },
+                                           "J5": {
+                                            "shadow": {
+                                             "type": "math_number",
+                                             "fields": {
+                                              "NUM": 0
+                                             }
+                                            }
+                                           },
+                                           "J6": {
+                                            "shadow": {
+                                             "type": "math_number",
+                                             "fields": {
+                                              "NUM": 50
+                                             }
+                                            }
+                                           },
+                                           "SPEED": {
+                                            "shadow": {
+                                             "type": "math_number",
+                                             "fields": {
+                                              "NUM": 30
+                                             }
+                                            }
+                                           }
+                                          },
+                                          "next": {
+                                           "block": {
+                                            "type": "mc_led",
+                                            "inputs": {
+                                             "R": {
+                                              "shadow": {
+                                               "type": "math_number",
+                                               "fields": {
+                                                "NUM": 0
+                                               }
+                                              }
+                                             },
+                                             "G": {
+                                              "shadow": {
+                                               "type": "math_number",
+                                               "fields": {
+                                                "NUM": 0
+                                               }
+                                              }
+                                             },
+                                             "B": {
+                                              "shadow": {
+                                               "type": "math_number",
+                                               "fields": {
+                                                "NUM": 255
+                                               }
+                                              }
+                                             }
+                                            },
+                                            "next": {
+                                             "block": {
+                                              "type": "mc_pose",
+                                              "fields": {
+                                               "POSE": "zero"
+                                              },
+                                              "inputs": {
+                                               "SPEED": {
+                                                "shadow": {
+                                                 "type": "math_number",
+                                                 "fields": {
+                                                  "NUM": 30
+                                                 }
+                                                }
+                                               }
+                                              },
+                                              "next": {
+                                               "block": {
+                                                "type": "text_print",
+                                                "inputs": {
+                                                 "TEXT": {
+                                                  "shadow": {
+                                                   "type": "text",
+                                                   "fields": {
+                                                    "TEXT": "done"
+                                                   }
+                                                  }
+                                                 }
+                                                }
+                                               }
+                                              }
+                                             }
+                                            }
+                                           }
+                                          }
+                                         }
+                                        }
+                                       }
+                                      }
+                                     }
+                                    }
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            }
+                           }
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x": 40,
+    "y": 40
+   }
+  ]
+ }
+}

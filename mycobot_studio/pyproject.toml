@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mycobot-studio"
+dynamic = ["version"]
+description = "Block programming, jog panel and AiKit vision pick-and-place for Elephant Robotics arms (myCobot, mechArm, myPalletizer, myArm, ultraArm)"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Desmond Kwame Nunoo" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Topic :: Scientific/Engineering :: Robotics",
+]
+dependencies = [
+    "flask>=3.0",
+    "pymycobot>=3.6.8,<4",
+    "pyserial>=3.5",
+    "numpy>=1.24,<2",                      # opencv 4.6 is built against the numpy 1.x ABI
+    "opencv-contrib-python==4.6.0.66",     # the cv2.aruco API used here was removed in 4.7
+]
+
+[project.optional-dependencies]
+speech = ["piper-tts>=1.2"]
+dev = ["pytest>=8"]
+build = ["pyinstaller>=6.10", "pillow>=10"]
+
+[project.scripts]
+mycobot-studio = "mycobot_studio.cli:main"
+mycobot-studio-pick = "mycobot_studio.tools.pick_all_objects:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "mycobot_studio.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["mycobot_studio*"]
+
+[tool.setuptools.package-data]
+mycobot_studio = ["static/**/*", "templates/*", "resources/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

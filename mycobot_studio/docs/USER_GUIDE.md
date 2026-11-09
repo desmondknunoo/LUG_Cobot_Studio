@@ -1,0 +1,80 @@
+# myCobot Studio user guide
+
+The README covers installing and the basic workflow. This guide covers the AiKit examples, speech, QR codes, the HTTP API and the command-line tools. Commands use `mycobot-studio` (installed app or `pip install -e .`). From a source checkout on Windows you can use `py -3.13 -m mycobot_studio` instead.
+
+## Pick-all examples (colour and shape recognition, pick and drop)
+
+Three ways to run the same thing, all using the calibration in your user folder's `vision/<model>.json`:
+
+| | How | Choosing the bin |
+|---|---|---|
+| **Blocks** | *saved programs…* (grouped) → **Cubes**: `cubes_red_x4`, `cubes_blue_x4`, `cubes_green_x4`, `cubes_yellow_x4`, `cubes_mixed` · **Cards**: `cards_circles`, `cards_squares`, `cards_triangles`, `cards_rectangles`, `cards_mixed` · **QR cubes**: `qr_id1` … `qr_id4`, `qr_mixed` → ▶ Run | the **bin** dropdown on the "AiKit: pick all …" block |
+| **HTTP** (Studio running) | `examples\cubes\pick_cubes_http.ps1 -Colour red -Bin A` · `examples\cards\pick_cards_http.ps1 -Shape triangle -Bin B` · `examples\qr\pick_qr_http.ps1 -Id 2 -Bin D` (curl lines inside each) | `-Bin` / `"bin"` |
+| **Python** (Studio stopped) | `python examples/cubes/pick_cubes.py red --bin A` · `python examples/cards/pick_cards.py triangle --bin B` · `python examples/qr/pick_qr.py 2 --bin D`, or `mycobot-studio-pick --colour red --bin A` | `--bin` |
+
+Each run keeps picking until no matching object has been seen for 6 s; "x4" just means put four of that kind on the board. Cubes pick at `pick_z` 117, flat cards at 79. QR cubes are the kit's cubes carrying ArUco markers, binned 1→A, 2→B, 3→C, 4→D. By-shape bins are circle→D, square→C, rectangle→A, triangle→B. The vision panel also has a **bin** dropdown for the Pick once / Auto pick buttons.
+
+`python scripts/generate_example_programs.py` regenerates the example block programs in `mycobot_studio/resources/example_programs/`.
+
+## Picture cards and speech
+
+Image mode recognises the kit's picture cards by SIFT keypoints against `mycobot_studio/resources/picture_cards/<bin>/<name>.jpeg`: 31 references from the samples, such as plastic bottle, newspaper, light stick, gas tank, shrimp, tomatoes, flowerpot and cup. Add your own cards as cropped photos there.
+
+Every pick in every mode is announced out loud before the arm moves ("red cube", "triangle card", "QR cube number 2", "tomatoes"):
+
+- **English** is spoken offline by Piper with the `en_US-lessac-medium` ONNX voice.
+- **Twi offline** uses Meta's MMS Akan voice (`mms-tts-aka`, 114 MB ONNX from huggingface.co/onnx-community/mms-tts-aka-ONNX, licence CC BY-NC 4.0, non-commercial use only). Put it in your user folder's `models/voices/mms-tts-aka/` (or run `python scripts/fetch_assets.py --twi` in a source checkout). English phrases are turned into Twi with the editable word list `twi_phrases` in `speech.json` ("red cube" → "kɔkɔɔ"); please have a Twi speaker check the words. Twi typed into a *say* block is spoken as written.
+- **Ewe, Ga, Dagbani, Hausa** go through GhanaNLP's Khaya API. Paste the free key in the Speech panel; it translates the phrase and speaks it. With a key saved, Twi also uses its translator. Set `"twi_engine": "ghananlp"` in `speech.json` to use GhanaNLP's Twi voice instead of MMS.
+
+Playback uses winsound on Windows, `afplay` on macOS and `paplay`, `aplay` or `ffplay` on Linux.
+
+Blocks: *say*, *speech language*, *recognise … with the camera* (camera only), *pick all picture cards showing …*. Programs: `images_mixed`, `images_recognise_speak`, `images_speak_twi_then_pick`. Scripts: `examples/images/pick_images.py [name] [--language tw]`, `recognise_and_speak.py`, `pick_images_http.ps1`.
+
+## QR codes (camera only, the arm never moves)
+
+Use the *read QR code text* block with *open … in the browser if it is a link* (program `qr_open_link`), call `GET /api/qr?timeout=5&open=1`, or run `python examples/qr/qr_reader.py`. The script watches continuously and opens each new link once; it takes `--once` and `--no-open`. Real QR codes also work for picking: the decoded text picks the bin (A–D or 1–4).
+
+## Example programs
+
+These ship with Studio and appear under *saved programs…*. Run them in this order:
+
+| Program | What it does | Needs |
+|---|---|---|
+| `example_1_wave_and_led` | zero pose, waves joint 1 and 6 with LED colours, ends in the observe pose | arm connected, nothing nearby |
+| `example_2_pump_test_by_hand` | LED turns green, pump on 5 s, LED red, pump off; no arm motion | hold a cube to the cup when the LED is green |
+| `example_3_pick_and_drop_left` | picks at X 160 / Y 0 (board centre) and drops 60 mm to the left | a cube on the board centre |
+| `example_4_camera_pick_led` | observe pose, one colour pick, LED lights in the cube's colour | AiKit board with markers, one coloured cube |
+| `example_5_pick_by_joint_angles` | pick-and-place using four taught joint poses only (no camera, no coordinates) | re-teach the four poses with **+ current pose** before the first run |
+| `tutorial_A_manual_pick_place`, `tutorial_B_colour_sorter` | the two worked examples from the [suction pump tutorial](SUCTION_PUMP_TUTORIAL.md) | see the tutorial |
+
+The examples were written for the 280 M5. On other models check the coordinates first.
+
+## Vision assets and calibration
+
+YOLOv5 needs `yolov5s.onnx` and `coco.names`. Studio looks in your user folder's `models/`, in `mycobot_studio/resources/yolo/`, and in `Desktop\AiKit_280M5_SAMPLES\scripts` or `Desktop\AI_KIT_UI\libraries\yolov5File`.
+
+Offsets (`camera_x`, `camera_y`, `pick_z`) per mode are editable in the vision panel and saved to `vision/<model>.json`. Successful picks also add learned camera-to-arm points to that file; with enough spread-out points Studio fits the mapping from them.
+
+## HTTP API
+
+Everything the GUI does goes through JSON endpoints on http://127.0.0.1:8765:
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/info` | app name, version, user data folder |
+| `GET /api/profiles`, `GET/POST /api/profile {"id"}` | list robot models, read or change the selected one |
+| `GET /api/ports`, `POST /api/connect {"port","baud"}`, `POST /api/disconnect` | serial connection (`"port": "SIMULATED"` for the virtual arm) |
+| `POST /api/cmd {"name","args"}` | one whitelisted pymycobot call, `pump_on` / `pump_off`, or `go_pose ["zero"/"observe", speed]` |
+| `GET /api/status`, `GET /api/log?since=N` | arm, vision and program state; console lines |
+| `POST /api/run {"code"}`, `POST /api/stop` | run generated block code; stop everything |
+| `POST /api/vision/start {"mode","auto","dry_run","target","bin"}`, `POST /api/vision/stop` | AiKit picking |
+| `GET/POST /api/vision/config`, `POST /api/vision/teach {"mode"}` | offsets and teaching |
+| `POST /api/camera/start`, `/stop`, `/select {"index"}`, `GET /api/cameras`, `GET /video` | camera and MJPEG stream |
+| `GET /api/recognise?mode=image&timeout=10`, `GET /api/qr?timeout=5&open=1` | camera-only recognition |
+| `POST /api/say {"text","lang"}`, `GET/POST /api/speech` | speech |
+| `GET /api/workspaces`, `GET/PUT/DELETE /api/workspaces/<name>` | saved block programs |
+| `POST /api/shutdown` | the Quit button |
+
+## Block program environment
+
+Generated code runs with these names: `mc` (the arm; every call checks the stop flag), `vision`, `sleep`, `print`, `say`, `set_language`, `open_link`, `looks_like_link`, `math`, and `HOME_POSE` (the selected model's observe pose). Motion blocks always produce six joint or coordinate values; Studio trims or pads them to the selected model.
