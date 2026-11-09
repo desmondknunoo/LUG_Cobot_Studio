@@ -21,3 +21,6 @@ studio_settings.json
 /vision_config*.json
 /models/voices/
 /models/*.onnx
+
+# Spoken phrases are cached here at run time
+models/speech_cache/
