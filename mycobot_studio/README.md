@@ -1,6 +1,6 @@
 # LUG Cobot Studio
 
-Lancaster University Ghana's cobot programming studio (formerly *myCobot Studio*; the browser GUI carries the LUG name, logo and red theme, the logo is in `static/brand/`). Block programming (myBlockly-style), a jog panel and the AiKit vision pick-and-place samples in one browser GUI for Elephant Robotics arms. Studio runs a small local web server and opens it in your browser at http://127.0.0.1:8765.
+Lancaster University Ghana's cobot programming studio brings block programming, a jog panel and AiKit pick-and-place samples into a browser workspace for Elephant Robotics arms. The Windows LUG source launcher opens http://127.0.0.1:8770. The packaged launcher uses http://127.0.0.1:8765.
 
 It was built for the **myCobot 280 M5** and now drives other models through selectable robot profiles.
 
@@ -55,6 +55,19 @@ mycobot-studio
 ```
 
 `python -m mycobot_studio` works too. On Windows, `start_studio.bat` runs the source tree with `py -3.13`. Speech needs `pip install piper-tts` plus the voice from `python scripts/fetch_assets.py`.
+
+The latest picture-card recognition, Learn card and the Twi voice live in the top-level `server.py`. After cloning, fetch the voices into `models/voices/` (they are not in the repository) and start it:
+
+```bash
+py -3.11 scripts/fetch_assets.py --twi --source
+.\start.bat
+```
+
+On Windows, `start.bat` installs the source app's dependencies into `.venv-lug` on first launch and opens http://127.0.0.1:8770.
+
+For offline Twi in the source app, install `sherpa-onnx` and `stable-twi-tts[twi]` using the same Python interpreter as Studio. Extract the Nano-twi bundle into `models/voices/twi-candidates/nano-twi` and place the Stable Twi model and its config, tokens and voice list in `models/voices/twi-candidates/stable-twi-tts`. Under **Speech → Twi voice**, choose Nano-twi or Stable Twi and try a phrase. Stable Twi uses the `twi-6` voice and its weights are licensed CC BY-NC 4.0.
+
+The YOLOv5 model is not included either (AGPL-3.0). It is only needed for the YOLO mode: put `yolov5s.onnx` and `coco.names` in `models/`.
 
 ## First run, settings and upgrading from Studio 1.x
 

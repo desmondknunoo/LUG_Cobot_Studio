@@ -22,6 +22,8 @@ import unicodedata
 import urllib.request
 import wave
 
+from mycobot_studio.speech.offline_twi import OfflineTwi, VOICES as TWI_VOICES
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 VOICES = os.path.join(HERE, "models", "voices")
 CACHE = os.path.join(HERE, "models", "speech_cache")
@@ -64,6 +66,7 @@ class Speech:
                 self.cfg.update(json.load(f))
         except (OSError, ValueError):
             pass
+        self._offline_twi = OfflineTwi([VOICES])
         self._voice = None
         self._mms = None                 # (onnxruntime session, vocab) once loaded
         self._synth_lock = threading.Lock()
@@ -89,8 +92,10 @@ class Speech:
         s = {k: v for k, v in self.cfg.items() if k != "ghananlp_key"}
         s["ghananlp_key_set"] = bool(self.cfg.get("ghananlp_key"))
         s["languages"] = {"en": "English (Piper, offline)", **{k: f"{v} (GhanaNLP)" for k, v in GHANA_LANGS.items()}}
-        if self.cfg.get("twi_engine", "mms") == "mms":
-            s["languages"]["tw"] = "Twi (offline MMS voice)"
+        s["twi_voices"] = TWI_VOICES
+        s["twi_voice_available"] = self._offline_twi.available()
+        voice = TWI_VOICES.get(s["twi_engine"], TWI_VOICES["mms"])
+        s["languages"]["tw"] = f"Twi ({voice})"
         s["mms_voice_installed"] = os.path.exists(os.path.join(MMS_DIR, "model.onnx"))
         return s
 
@@ -111,11 +116,20 @@ class Speech:
         if not text or not self.cfg.get("enabled", True):
             return ""
         lang = (lang or self.language or "en").lower()
+        engine = self.cfg.get("twi_engine", "mms")
         try:
             if lang == "en":
                 wav = self._piper_wav(text)
                 spoken = text
-            elif lang == "tw" and self.cfg.get("twi_engine", "mms") == "mms":
+            elif lang == "tw" and engine in ("nano", "stable"):
+                spoken = self.to_twi(text, offline=True)
+                if not spoken.strip():
+                    return ""
+                wav = self._cache_name(f"tw_{engine}", spoken)
+                with self._synth_lock:
+                    if not os.path.isfile(wav):
+                        self._offline_twi.synthesize(engine, spoken, wav)
+            elif lang == "tw" and engine == "mms":
                 spoken, wav = self._mms_wav(text)
             else:
                 spoken, wav = self._ghananlp_wav(text, lang)
@@ -136,8 +150,8 @@ class Speech:
         try:
             if lang == "en":
                 return text
-            if lang == "tw" and self.cfg.get("twi_engine", "mms") == "mms":
-                return self.to_twi(text)
+            if lang == "tw" and self.cfg.get("twi_engine", "mms") in ("mms", "nano", "stable"):
+                return self.to_twi(text, offline=self.cfg.get("twi_engine") in ("nano", "stable"))
             return self._ghananlp_translate(text, lang)
         except Exception:
             return ""
@@ -183,12 +197,12 @@ class Speech:
         return out
 
     # ---------------------------------------------------------------- MMS Twi (offline)
-    def to_twi(self, text):
+    def to_twi(self, text, *, offline=False):
         """English -> Twi for announcements: a whole-phrase match, else word by word from `twi_phrases`.
 
         Words not in the list are kept as they are, so Twi typed into a 'say' block passes straight through.
         With a GhanaNLP key saved, the online translator is used instead (falls back to the list offline)."""
-        if self.cfg.get("ghananlp_key"):
+        if not offline and self.cfg.get("ghananlp_key"):
             try:
                 return self._ghananlp_translate(text, "tw")
             except Exception as e:
@@ -197,6 +211,9 @@ class Speech:
         phrase = text.strip().lower()
         if phrase in table:
             return table[phrase]
+        if offline:
+            return re.sub(r"[ \t]+", " ", re.sub(r"[\w'ʼ]+",
+                          lambda match: table.get(match[0].lower(), match[0]), text)).strip()
         words = []
         for w in re.findall(r"[\w'ʼ]+|\d+", phrase):
             t = table.get(w, w)

@@ -247,16 +247,27 @@ async function loadSpeech() {
   if (!s) return;
   $("#spLang").innerHTML = Object.entries(s.languages).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
   $("#spLang").value = s.language;
+  $("#spTwiVoice").replaceChildren(...Object.entries(s.twi_voices).map(([id, label]) => {
+    const available = s.twi_voice_available[id] !== false;
+    const option = new Option(available ? label : label + " — setup required", id);
+    option.disabled = !available && id !== s.twi_engine;
+    return option;
+  }));
+  $("#spTwiVoice").value = s.twi_engine;
   $("#spAnnounce").checked = !!s.announce_picks;
   $("#spEnabled").checked = !!s.enabled;
   $("#spKeyState").textContent = s.ghananlp_key_set ? "key saved" : "no key";
 }
 async function saveSpeech(extra = {}) {
-  const body = { language: $("#spLang").value, announce_picks: $("#spAnnounce").checked, enabled: $("#spEnabled").checked, ...extra };
+  const body = { language: $("#spLang").value, twi_engine: $("#spTwiVoice").value, announce_picks: $("#spAnnounce").checked, enabled: $("#spEnabled").checked, ...extra };
   await api("speech", body);
   await loadSpeech();
 }
 $("#spLang").onchange = () => saveSpeech();
+$("#spTwiVoice").onchange = () => {
+  $("#spLang").value = "tw";
+  return saveSpeech();
+};
 $("#spAnnounce").onchange = () => saveSpeech();
 $("#spEnabled").onchange = () => saveSpeech();
 $("#spSave").onclick = async () => { const key = $("#spKey").value.trim(); await saveSpeech(key ? { ghananlp_key: key } : {}); $("#spKey").value = ""; toast("Speech settings saved", false); };

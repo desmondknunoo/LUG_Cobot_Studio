@@ -142,6 +142,7 @@
       <div class="row">
         <label>language</label>
         <select id="spLang"></select>
+        <label for="spTwiVoice">Twi voice</label><select id="spTwiVoice"></select>
         <label><input id="spAnnounce" type="checkbox" checked> announce picks</label>
         <label><input id="spEnabled" type="checkbox" checked> enabled</label>
       </div>
@@ -154,7 +155,7 @@
         <button id="spSave">Save</button>
         <span id="spKeyState" class="mono"></span>
       </div>
-      <p class="hint">English (Piper) and Twi (Meta's MMS Akan voice, non-commercial licence) are spoken offline. English phrases such as "red cube" are turned into Twi with the word list <code>twi_phrases</code> in speech.json; Twi typed into the box is spoken as written. Ewe, Ga, Dagbani, Hausa use GhanaNLP's Khaya API (free key from translation.ghananlp.org, needs internet); with a key saved, Twi uses GhanaNLP's translator too.</p>
+      <p class="hint">Choose an offline Twi voice and type a phrase to try it. The offline voices use the local word list for announcements such as “red cube”. Khaya uses the GhanaNLP API and requires a key and internet access.</p>
     </details>
 
     <details>
@@ -170,8 +171,8 @@
   </aside>
 </main>
 <div id="toast"></div>
-<script src="{{ url_for('static', filename='js/studio_blocks.js') }}"></script>
-<script src="{{ url_for('static', filename='js/studio_app.js') }}?v=robot-models"></script>
+<script src="{{ url_for('static', filename='js/studio_blocks.js') }}?v=bin-descent"></script>
+<script src="{{ url_for('static', filename='js/studio_app.js') }}?v=twi-voices"></script>
 <script src="{{ url_for('static', filename='js/speech_chat.js') }}"></script>
 <script>
   document.getElementById("aboutBtn").addEventListener("click", () => document.getElementById("aboutDlg").showModal());
