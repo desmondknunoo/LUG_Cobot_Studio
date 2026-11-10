@@ -1,9 +1,13 @@
-:root { --bg: #f4f6f8; --panel: #fff; --line: #dde2e7; --ink: #1f2933; --mute: #6b7683; --acc: #1a73e8; --ok: #1e9e5a; --bad: #d93025; }
+:root { --bg: #f4f0f2; --panel: #fff; --line: #e3dadd; --ink: #30252c; --mute: #665d65; --acc: #b5121b; --ok: #1e9e5a; --bad: #e0161e; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; font: 14px/1.4 system-ui, Segoe UI, Roboto, sans-serif; color: var(--ink); background: var(--bg); }
 body { display: flex; flex-direction: column; }
-header { display: flex; align-items: center; gap: 18px; padding: 8px 14px; background: #1f2933; color: #fff; flex-wrap: wrap; }
-.brand { font-size: 18px; } .brand .sub { font-size: 12px; color: #aab4c0; margin-left: 8px; }
+header { display: flex; align-items: center; gap: 18px; padding: 10px 18px; background: radial-gradient(#ffffff21 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(110deg, #301722, #731823); color: #fff; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; min-width: 190px; }
+.brand-name { display: grid; gap: 2px; }
+.brand-name strong { font-size: 20px; line-height: 1.15; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #f2c8ce; }
+.brand .sub { font-size: 12px; color: #aab4c0; margin-left: 8px; }
 dialog.about { max-width: 460px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 10px; padding: 20px 24px; color: var(--ink); background: var(--panel); }
 dialog.about::backdrop { background: rgba(15, 23, 32, .45); }
 dialog.about h2 { margin: 0 0 4px; font-size: 20px; } dialog.about h2 b { color: var(--acc); }

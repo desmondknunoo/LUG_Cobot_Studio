@@ -12,7 +12,7 @@
 </head>
 <body>
 <header>
-  <div class="brand">myCobot <b>Studio</b></div>
+  <div class="brand"><span class="brand-name"><span class="eyebrow">Lancaster University Ghana</span><strong>LUG Cobot Studio</strong></span></div>
   <div class="conn">
     <select id="model" title="Robot model: sets the driver, baud rate, joints, limits and tools" disabled><option value="">Loading robot models…</option></select>
     <select id="port"></select>
@@ -30,8 +30,8 @@
   </div>
 </header>
 <dialog id="aboutDlg" class="about" aria-labelledby="aboutTitle">
-  <h2 id="aboutTitle">myCobot <b>Studio</b></h2>
-  <p class="about-desc">Block programming, jog control and AiKit vision for Elephant Robotics arms.</p>
+  <h2 id="aboutTitle">LUG Cobot <b>Studio</b></h2>
+  <p class="about-desc">Lancaster University Ghana's robot programming studio.</p>
   <dl>
     <dt>Version</dt><dd>{{ version }}</dd>
     <dt><label for="aboutModel">Robot model</label></dt><dd><select id="aboutModel" disabled><option value="">Loading robot models…</option></select></dd>
