@@ -189,7 +189,19 @@ class Vision:
         return {"dx": round(dx, 1), "dy": round(dy, 1), "dz": round(dz, 1), "mode": m}
 
     # ---------------------------------------------------------------- camera
+    @property
+    def camera_supported(self):
+        """False when the selected robot model has no camera fitted (profile `has_camera` = False)."""
+        profile = getattr(getattr(self, "robot", None), "profile", None)
+        return bool(getattr(profile, "has_camera", True))
+
+    def _require_camera(self):
+        if not self.camera_supported:
+            name = getattr(getattr(getattr(self, "robot", None), "profile", None), "name", "robot")
+            raise RuntimeError(f"The {name} has no camera: AiKit vision is not available for this model")
+
     def open_camera(self):
+        self._require_camera()
         with self.cam_lock:
             self._open_camera()
 
@@ -253,6 +265,7 @@ class Vision:
 
     def switch_camera(self, index):
         """Close the current camera, remember `index` in the config and open that one."""
+        self._require_camera()
         index = int(index)
         with self.cam_lock:
             self._close_camera()
@@ -305,6 +318,7 @@ class Vision:
 
     # ---------------------------------------------------------------- control
     def start(self, mode, auto=True, dry_run=False, target=None, bin=None, detect_only=False):
+        self._require_camera()
         self.dry_run = dry_run      # dry run: detect and park the pump above the object, never pick
         self.detect_only = detect_only   # camera only: report detections, never move the arm
         self.target = target or None   # colour mode: only this colour (red/green/blue/yellow/cyan); None = first found
@@ -431,6 +445,7 @@ class Vision:
     def status(self):
         return {"camera": self.camera_open, "camera_index": int(self.cfg["camera_index"]), "mode": self.mode, "auto": self.auto, "state": self.state,
                 "detail": self.detail, "last": self.last_detect, "picks": self.picks,
+                "supported": self.camera_supported,
                 "yolo": self.net is not None}
 
     # ---------------------------------------------------------------- pipeline
@@ -657,7 +672,7 @@ class Vision:
                     self.picks += 1
                     self.log(f"Pick #{self.picks} done" + (f" (after {attempt} retries)" if attempt else ""))
                     return
-                self.robot.pump_off()
+                self.robot.release()
                 self.log(f"Grab missed at x={tx:.1f} y={ty:.1f}; object still at x={seen[0]:.1f} y={seen[1]:.1f}, retrying")
                 x, y, uv = seen[0], seen[1], (seen[2], seen[3])
             # Without this the object is detected again straight away and the whole retry list restarts,
@@ -678,7 +693,7 @@ class Vision:
             self.pick_done.set()
 
     def _grasp(self, x, y, mode, zone=0):
-        """Approach, descend, pump on, rise 5 cm straight up, then go to the carry pose (out of the camera's view)."""
+        """Approach, descend, grip (pump on / gripper close), rise 5 cm straight up, then go to the carry pose."""
         r, m, ev = self.robot, self.cfg["modes"][mode], self.pick_stop
         g = self._geometry()
         GRAB, RPY, APPROACH_Z = g["grab_pose"], list(g["tool_rpy"]), g.get("approach_z", 170.6)
@@ -689,7 +704,7 @@ class Vision:
         r.wait_in_position([x, y, m["check_z"]] + RPY, 1, stop_event=ev)
         if ev.is_set():
             return
-        r.pump_on()
+        r.grip()
         time.sleep(1.5)
         # Straight up 8 cm first (linear move, no sideways motion) so the lifted cube clears its
         # neighbours before the arm swings anywhere; then settle so the next move starts from there.
@@ -724,7 +739,7 @@ class Vision:
             low[2] -= 55
             r.call("send_coords", low, 30, 1)
             r.wait_in_position(low, 1, stop_event=ev)
-        r.pump_off()
+        r.release()
         time.sleep(0.5)
         home = g["observe_pose"]
         r.call("send_angles", home, 25)
