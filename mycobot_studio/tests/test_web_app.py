@@ -86,6 +86,16 @@ def test_programs_examples_are_read_only_user_programs_are_not(client, user_dir)
     assert "my prog" not in c.get("/api/workspaces").get_json()
 
 
+def test_gripper_example_programs_carry_their_coordinates(client):
+    """The move blocks must hold real values: Blockly ignores a bare number in an input."""
+    c, _ = client
+    ws = c.get("/api/workspaces/gripper_ultraarm_grab_and_drop").get_json()
+    text = json.dumps(ws)
+    assert '"NUM": 340' in text and '"NUM": -340' in text
+    ws320 = c.get("/api/workspaces/gripper_320_grab_and_drop").get_json()
+    assert '"NUM": -80' in json.dumps(ws320)
+
+
 def test_first_run_seeds_280_vision_defaults(client, user_dir):
     c, _ = client
     cfg = c.get("/api/vision/config").get_json()
