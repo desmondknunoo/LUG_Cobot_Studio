@@ -1,9 +1,9 @@
 """LUG Cobot Studio (Lancaster University Ghana) - block programming + jog GUI + AiKit vision for Elephant Robotics arms.
 
-Run:  py -3.13 server.py   (or start.bat), then open http://127.0.0.1:8765
-      py -3.13 server.py --model mecharm270_m5     start with another robot model selected
-      py -3.13 server.py --list-models             print the known robot models
-      py -3.13 server.py --port 8770               listen on another port
+Run:  start.bat, then open http://127.0.0.1:8770
+      start.bat --model mecharm270_m5             start with another robot model selected
+      start.bat --list-models                      print the known robot models
+      py -3.11 server.py --port 8771               listen on another port
 
 The robot model (myCobot 280 M5, 280 Pi, 320 M5, mechArm 270, myPalletizer 260, myArm 300, ultraArm P340)
 is chosen in the header dropdown; the choice is remembered in studio_settings.json. Each model has its own
@@ -19,6 +19,7 @@ import time
 import traceback
 import webbrowser
 from collections import deque
+from urllib.request import urlopen
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 
@@ -28,7 +29,7 @@ from mycobot_studio.robot import ArmConnection, DEFAULT_PROFILE_ID, get_profile,
 from vision import Vision, MODES  # noqa: E402
 from speech import Speech  # noqa: E402
 
-PORT = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv[:-1] else 8765
+PORT = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv[:-1] else 8770
 WORKSPACES = os.path.join(HERE, "workspaces")
 SETTINGS_PATH = os.path.join(HERE, "studio_settings.json")   # last robot model, port and baud
 PROFILES_DIR = os.path.join(HERE, "profiles")                  # optional JSON overrides, see docs/ROBOT_PROFILES.md
@@ -60,6 +61,11 @@ def save_settings(**kw):
         pass
 
 app = Flask(__name__, static_folder=os.path.join(HERE, "static"), static_url_path="")
+
+
+@app.get("/api/lug-studio")
+def studio_identity():
+    return "LUG Cobot Studio"
 
 # ------------------------------------------------------------------ log
 LOG = deque(maxlen=500)
@@ -574,9 +580,20 @@ def workspace(name):
     return jsonify({"ok": True, "name": name})
 
 
+def is_lug_studio_running():
+    try:
+        with urlopen(f"http://127.0.0.1:{PORT}/api/lug-studio", timeout=2) as response:
+            return response.read(64) == b"LUG Cobot Studio"
+    except OSError:
+        return False
+
+
 def open_browser():
-    time.sleep(1.0)
-    webbrowser.open(f"http://127.0.0.1:{PORT}")
+    for _ in range(20):
+        if is_lug_studio_running():
+            webbrowser.open(f"http://127.0.0.1:{PORT}")
+            return
+        time.sleep(0.25)
 
 
 if __name__ == "__main__":
@@ -590,8 +607,8 @@ if __name__ == "__main__":
     import socket
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         if probe.connect_ex(("127.0.0.1", PORT)) == 0:
-            # Another Studio already serves this port. Exit now, before touching the camera or the
-            # serial port, otherwise this copy would hold them and the live one could not use them.
+            if not is_lug_studio_running():
+                sys.exit(f"Port {PORT} is in use. Run start.bat --port 8771 to choose another port.")
             print(f"LUG Cobot Studio is already running on http://127.0.0.1:{PORT} - opening it instead.")
             if "--no-browser" not in sys.argv:
                 webbrowser.open(f"http://127.0.0.1:{PORT}")
