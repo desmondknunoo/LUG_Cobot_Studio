@@ -47,7 +47,11 @@
       previousStatement: null, nextStatement: null, colour: C.tool, tooltip: "AiKit pump on the M5 base pins 2 & 5" },
     { type: "mc_gripper_state", message0: "gripper %1 speed %2",
       args0: [{ type: "field_dropdown", name: "STATE", options: [["open", "0"], ["close", "1"]] }, num("SPEED")],
-      inputsInline: true, previousStatement: null, nextStatement: null, colour: C.tool },
+      inputsInline: true, previousStatement: null, nextStatement: null, colour: C.tool,
+      tooltip: "Opens or closes the gripper with the values of the selected robot (ultraArm: 100 = open, 0 = closed). Leave the speed empty to use the model's own speed." },
+    { type: "mc_grip", message0: "tool %1", args0: [{ type: "field_dropdown", name: "STATE", options: [["grip (hold on)", "grip"], ["release (let go)", "release"]] }],
+      previousStatement: null, nextStatement: null, colour: C.tool,
+      tooltip: "Closes or opens the tool of the selected robot: the suction pump on the 280 M5, the gripper on the myCobot 320 and the ultraArm" },
     { type: "mc_gripper_value", message0: "gripper to %1 % speed %2", args0: [num("VAL"), num("SPEED")],
       inputsInline: true, previousStatement: null, nextStatement: null, colour: C.tool, tooltip: "0 = closed, 100 = open" },
     { type: "mc_basic_output", message0: "set base pin %1 %2",
@@ -149,7 +153,12 @@
   G.forBlock["mc_is_moving"] = () => ["(mc.is_moving() == 1)", O.RELATIONAL];
   G.forBlock["mc_basic_input"] = (b, g) => [`mc.get_basic_input(int(${v(b, g, "PIN", "1")}))`, O.FUNCTION_CALL];
   G.forBlock["mc_pump"] = (b) => `mc.pump_${b.getFieldValue("STATE")}()\n`;
-  G.forBlock["mc_gripper_state"] = (b, g) => `mc.set_gripper_state(${b.getFieldValue("STATE")}, int(${v(b, g, "SPEED", "50")}))\n`;
+  G.forBlock["mc_gripper_state"] = (b, g) => {
+    const s = g.valueToCode(b, "SPEED", O.NONE);
+    const speed = s ? `int(${s})` : "";                 // no speed given: the robot model's own speed
+    return `mc.gripper_${b.getFieldValue("STATE") === "0" ? "open" : "close"}(${speed})\n`;
+  };
+  G.forBlock["mc_grip"] = (b) => `mc.${b.getFieldValue("STATE")}()\n`;
   G.forBlock["mc_gripper_value"] = (b, g) => `mc.set_gripper_value(int(${v(b, g, "VAL", "50")}), int(${v(b, g, "SPEED", "50")}))\n`;
   G.forBlock["mc_basic_output"] = (b, g) => `mc.set_basic_output(int(${v(b, g, "PIN", "1")}), ${b.getFieldValue("VAL")})\n`;
   G.forBlock["vision_pick"] = (b) => `vision.pick('${b.getFieldValue("MODE")}')\n`;
@@ -200,7 +209,7 @@
         blk("mc_get_angles"), blk("mc_get_coords"), blk("mc_get_angle"), blk("mc_get_coord"), blk("mc_is_moving"),
         blk("mc_basic_input", { PIN: sh(1) }) ] },
       { kind: "category", name: "Tool", colour: C.tool, contents: [
-        blk("mc_pump"), blk("mc_gripper_state", { SPEED: sh(70) }), blk("mc_gripper_value", nums(["VAL", "SPEED"], [50, 70])),
+        blk("mc_pump"), blk("mc_grip"), blk("mc_gripper_state", { SPEED: sh(70) }), blk("mc_gripper_value", nums(["VAL", "SPEED"], [50, 70])),
         blk("mc_basic_output", { PIN: sh(2) }) ] },
       { kind: "category", name: "AiKit vision", colour: C.vision, contents: [
         blk("vision_pick"), blk("vision_pick_colour"), blk("vision_pick_all"), blk("vision_pick_shape"), blk("vision_pick_all_shape"), blk("vision_pick_qr"), blk("vision_pick_all_qr"), blk("vision_pick_image"), blk("vision_pick_all_image"),
@@ -226,6 +235,24 @@
       { kind: "category", name: "Functions", categorystyle: "procedure_category", custom: "PROCEDURE" },
     ],
   };
+  window.toolboxForProfile = (profile) => {
+    const toolbox = JSON.parse(JSON.stringify(window.TOOLBOX));
+    toolbox.contents = toolbox.contents.filter((category) =>
+      category.name !== "AiKit vision" || profile.has_camera);
+    const tool = toolbox.contents.find((category) => category.name === "Tool");
+    if (tool) tool.contents = tool.contents.filter((block) =>
+      block.type !== "mc_pump" || profile.supports_pump).filter((block) =>
+      block.type !== "mc_grip" || profile.supports_pump || profile.supports_gripper).filter((block) =>
+      block.type !== "mc_gripper_state" || profile.supports_gripper).filter((block) =>
+      block.type !== "mc_gripper_value" || profile.end_effectors.gripper?.value_control !== false);
+    // The gripper block starts at the speed the selected model uses (320: 100, ultraArm: 500).
+    const grip = tool && tool.contents.find((block) => block.type === "mc_gripper_state");
+    const speed = profile.end_effectors.gripper?.speed;
+    if (grip && speed) grip.inputs.SPEED.shadow.fields.NUM = speed;
+    const robot = toolbox.contents.find((category) => category.name === "Robot");
+    if (robot && !profile.has_led) robot.contents = robot.contents.filter((block) => block.type !== "mc_led");
+    return toolbox;
+  };
 
   // A small starter program for an empty workspace.
   window.STARTER = { blocks: { languageVersion: 0, blocks: [
@@ -233,4 +260,9 @@
       next: { block: { type: "text_print", inputs: { TEXT: { shadow: { type: "text", fields: { TEXT: "ready - put a cube on the AiKit board" } } } },
         next: { block: { type: "vision_pick", fields: { MODE: "color" },
           next: { block: { type: "text_print", inputs: { TEXT: { block: { type: "vision_last_label" } } } } } } } } } } ] } };
+
+  // The same starter for a robot without a camera: motion and the tool only.
+  window.STARTER_NO_CAMERA = { blocks: { languageVersion: 0, blocks: [
+    { type: "mc_pose", x: 40, y: 40, fields: { POSE: "zero" }, inputs: { SPEED: sh(40) },
+      next: { block: { type: "text_print", inputs: { TEXT: { shadow: { type: "text", fields: { TEXT: "ready - this robot has no camera, use the gripper blocks" } } } } } } } ] } };
 })();
