@@ -122,6 +122,10 @@
         <button id="saveVisCfg">Save</button>
         <button id="teachOffset" title="After a missed pick: jog the pump tip onto the cube, then press this">Teach offset from pump</button>
       </div>
+      <div class="row small">
+        <label title="Height the pump lowers to inside the bins before letting go (all bins, all modes). Empty = lower a fixed distance instead.">release z</label><input id="releaseZ" type="number" step="0.5" placeholder="not taught">
+        <button id="teachRelease" title="With a cube on the pump, jog it down into a bin until the cube is just above the floor, then press this">Teach release height</button>
+      </div>
       <p class="hint">Needs the AiKit board with its two ArUco markers in view. If a pick lands off-centre, jog the pump tip onto the cube and press <b>Teach offset from pump</b>; the offsets are corrected and saved for this mode and robot model.</p>
       <p class="hint warn" id="aikitNote" hidden></p>
     </details>

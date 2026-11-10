@@ -222,11 +222,20 @@ function showModeCfg() {
   const m = visCfg?.modes[$("#visMode").value];
   if (!m) return;
   $("#camX").value = m.camera_x; $("#camY").value = m.camera_y; $("#pickZ").value = m.pick_z;
+  $("#releaseZ").value = visCfg.release_z ?? "";
 }
+$("#teachRelease").onclick = async () => {
+  if (!confirm("Is the pump holding a cube just above the floor of a bin? Its current height becomes the release height for all bins.")) return;
+  const r = await api("vision/teach_release", {}).catch(() => null);
+  if (!r) return;
+  await loadVisCfg();
+  toast(`Release height taught: z = ${r.release_z} mm`, false);
+};
 $("#visMode").onchange = showModeCfg;
 $("#saveVisCfg").onclick = async () => {
   const mode = $("#visMode").value;
-  const body = { modes: { [mode]: { camera_x: +$("#camX").value, camera_y: +$("#camY").value, pick_z: +$("#pickZ").value, check_z: +$("#pickZ").value + (mode === "color" ? 3 : 0) } } };
+  const body = { modes: { [mode]: { camera_x: +$("#camX").value, camera_y: +$("#camY").value, pick_z: +$("#pickZ").value, check_z: +$("#pickZ").value + (mode === "color" ? 3 : 0) } },
+                 release_z: $("#releaseZ").value === "" ? null : +$("#releaseZ").value };
   visCfg = await api("vision/config", body);
   toast("Vision settings saved", false);
 };

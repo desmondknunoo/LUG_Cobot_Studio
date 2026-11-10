@@ -1,5 +1,5 @@
 <#
-Pick all cubes through the running myCobot Studio server (http://127.0.0.1:8765).
+Pick all cubes through the running myCobot Studio server (http://127.0.0.1:8770).
 Start Studio first (start.bat), then:
 
     .\examples\pick_all_http.ps1                      # any colour, each to its own bin
@@ -9,10 +9,10 @@ Start Studio first (start.bat), then:
     .\examples\pick_all_http.ps1 -Shape triangle -Bin B   # only triangle cards, all into bin B
 
 The same calls with curl:
-    curl -X POST http://127.0.0.1:8765/api/connect -H "Content-Type: application/json" -d "{\"port\":\"COM3\"}"
-    curl -X POST http://127.0.0.1:8765/api/vision/start -H "Content-Type: application/json" -d "{\"mode\":\"color\",\"auto\":true,\"target\":\"red\",\"bin\":\"A\"}"
-    curl http://127.0.0.1:8765/api/status            (poll; vision.picks counts the picks)
-    curl -X POST http://127.0.0.1:8765/api/vision/stop
+    curl -X POST http://127.0.0.1:8770/api/connect -H "Content-Type: application/json" -d "{\"port\":\"COM3\"}"
+    curl -X POST http://127.0.0.1:8770/api/vision/start -H "Content-Type: application/json" -d "{\"mode\":\"color\",\"auto\":true,\"target\":\"red\",\"bin\":\"A\"}"
+    curl http://127.0.0.1:8770/api/status            (poll; vision.picks counts the picks)
+    curl -X POST http://127.0.0.1:8770/api/vision/stop
 #>
 param(
     [ValidateSet("color", "shape", "qr")] [string] $Mode = "color",
@@ -22,7 +22,8 @@ param(
     [ValidateSet("A", "B", "C", "D")] [string] $Bin,
     [string] $Port = "COM3",
     [int] $IdleSeconds = 6,
-    [ValidateRange(1, 65535)] [int] $StudioPort = 8765
+    [ValidateRange(1, 65535)] [int] $StudioPort = 8770,
+    [ValidateRange(-1, 55)] [int] $DropLowerMm = -1    # mm to lower into the bin before release; -1 = Studio's release height
 )
 $base = "http://127.0.0.1:$StudioPort/api"
 function Post($path, $body) {
@@ -38,6 +39,7 @@ $start = @{ mode = $Mode; auto = $true }
 $target = @{ shape = $Shape; qr = $Id; color = $Colour }[$Mode]
 if ($target) { $start.target = $target }
 if ($Bin) { $start.bin = $Bin }
+if ($DropLowerMm -ge 0) { $start.drop_lower_mm = $DropLowerMm }
 Post "vision/start" $start | Out-Null
 Write-Host "picking ($Mode$(if ($Colour) { ", $Colour" })$(if ($Bin) { ", bin $Bin" }))... Ctrl-C to abort"
 

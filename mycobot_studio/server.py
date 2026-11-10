@@ -434,8 +434,9 @@ def stop():
 def vision_start():
     b = body()
     try:
+        lower = b.get("drop_lower_mm")     # optional: mm to lower into the bin when no release height is taught
         vision.start(b.get("mode", "color"), bool(b.get("auto", True)), bool(b.get("dry_run", False)),
-                     b.get("target"), b.get("bin"))
+                     b.get("target"), b.get("bin"), drop_lower_mm=None if lower in (None, "") else float(lower))
     except Exception as e:
         return fail(e)
     return jsonify({"ok": True})
@@ -549,6 +550,15 @@ def read_qr():
 def vision_teach():
     try:
         return jsonify(vision.teach_offset(body().get("mode", "color")))
+    except Exception as e:
+        return fail(e)
+
+
+@app.route("/api/vision/teach_release", methods=["POST"])
+def vision_teach_release():
+    """The pump's current height becomes the soft-drop height for every bin."""
+    try:
+        return jsonify(vision.teach_release())
     except Exception as e:
         return fail(e)
 

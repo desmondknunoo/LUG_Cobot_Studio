@@ -16,7 +16,7 @@ import webbrowser
 import cv2
 import numpy as np
 
-STUDIO_STREAM = "http://127.0.0.1:8765/video"
+STUDIO_STREAM = "http://127.0.0.1:8770/video"
 LINK = re.compile(r"^(https?://|www\.)\S+$", re.IGNORECASE)
 
 

@@ -7,8 +7,8 @@ Start Studio first (start.bat), then:
     .\examples\qr\pick_qr_http.ps1 -Id 3 -Bin D  # only id 3, all into bin D
 
 curl equivalent (then poll GET /api/status until vision.state is "idle"):
-    curl -X POST http://127.0.0.1:8765/api/connect -H "Content-Type: application/json" -d "{\"port\":\"COM3\"}"
-    curl -X POST http://127.0.0.1:8765/api/vision/start -H "Content-Type: application/json" -d "{\"mode\":\"qr\",\"auto\":true,\"target\":\"2\",\"bin\":\"D\"}"
+    curl -X POST http://127.0.0.1:8770/api/connect -H "Content-Type: application/json" -d "{\"port\":\"COM3\"}"
+    curl -X POST http://127.0.0.1:8770/api/vision/start -H "Content-Type: application/json" -d "{\"mode\":\"qr\",\"auto\":true,\"target\":\"2\",\"bin\":\"D\"}"
 #>
 param(
     [ValidateSet("1", "2", "3", "4")] [string] $Id,

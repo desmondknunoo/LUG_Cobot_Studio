@@ -141,6 +141,7 @@ class Vision:
             with open(self.config_path, encoding="utf-8") as f:
                 saved = json.load(f)
             cfg["camera_index"] = saved.get("camera_index", cfg["camera_index"])
+            cfg["release_z"] = saved.get("release_z")   # taught soft-drop height in the bins (tool Z, mm); None = not taught
             cfg["calib"] = [p for p in saved.get("calib", []) if all(k in p for k in ("u", "v", "X", "Y"))]
             for m in MODES:
                 cfg["modes"][m].update(saved.get("modes", {}).get(m, {}))
@@ -155,6 +156,9 @@ class Vision:
     def save_config(self, new_cfg):
         if "camera_index" in new_cfg:
             self.cfg["camera_index"] = int(new_cfg["camera_index"])
+        if "release_z" in new_cfg:   # None / "" clears it: drops fall back to lowering drop_lower_mm
+            z = new_cfg["release_z"]
+            self.cfg["release_z"] = None if z in (None, "") else self._check_release_z(float(z))
         if "calib" in new_cfg:   # replace the learned camera->arm points (empty list clears them)
             self.cfg["calib"] = [p for p in new_cfg["calib"] if all(k in p for k in ("u", "v", "X", "Y"))][-40:]
             self._fit = None
@@ -188,6 +192,35 @@ class Vision:
         self.log(f"Taught {mode} offset: x {dx:+.1f} y {dy:+.1f} z {dz:+.1f} mm -> "
                  f"camera_x={m['camera_x']} camera_y={m['camera_y']} pick_z={m['pick_z']}")
         return {"dx": round(dx, 1), "dy": round(dy, 1), "dz": round(dz, 1), "mode": m}
+
+    # ---------------------------------------------------------------- soft drop into the bins
+    def _check_release_z(self, z):
+        """A release height must be below every bin's approach point (it is where the arm lowers TO)."""
+        top = min(c[2] for c in self._geometry()["drop_coords"])
+        if not 0 < z < top:
+            raise ValueError(f"Release height {z:.1f} mm is outside 0..{top:.1f} mm (it must be below the bin approach height)")
+        return round(z, 1)
+
+    def teach_release(self):
+        """Use the pump's current height as the soft-drop height for every bin.
+
+        Workflow: with a cube on the pump, jog it down into a bin until the cube is just above the
+        floor (a few mm), then call this. Every pick then lowers to this height before releasing."""
+        coords = self.robot.read("get_coords", 5)
+        if not coords:
+            raise RuntimeError("Could not read the arm's coordinates")
+        self.cfg["release_z"] = self._check_release_z(float(coords[2]))
+        self.save_config({})
+        self.log(f"Taught release height: z={self.cfg['release_z']} mm (all bins)")
+        return {"release_z": self.cfg["release_z"]}
+
+    def _release_z(self, above_z):
+        """Where to let go: the taught height, else `drop_lower_mm` (block / script / profile) below the approach."""
+        taught = self.cfg.get("release_z")
+        if taught is not None:
+            return min(float(taught), above_z)
+        descent = self.drop_lower_mm if self.drop_lower_mm is not None else self._geometry().get("drop_lower_mm", 55)
+        return above_z - float(descent)
 
     # ---------------------------------------------------------------- camera
     def open_camera(self):
@@ -722,39 +755,41 @@ class Vision:
         time.sleep(1.0)   # let the camera deliver a fresh frame without the arm in it
 
     def _place(self, zone):
+        """Soft drop: go above the bin, lower slowly to the release height, let go, lift straight out.
+
+        Returns False only when stopped before the release. The waits are the tolerant kind (arrived,
+        or stopped moving): this firmware seldom confirms coordinate moves, and holding the object
+        over the bin forever is worse than letting go a little high, which is logged instead."""
         r, ev = self.robot, self.pick_stop
         g = self._geometry()
         above_bin = list(g["drop_coords"][zone])
         release = list(above_bin)
-        # Reuse the descent previously used for flat cards in the AiKit bins.
-        descent = self.drop_lower_mm
-        release[2] -= g.get("drop_lower_mm", 55) if descent is None else descent
-
-        for pose, speed in ((above_bin, 40), (release, 15)):
-            if ev.is_set():
-                return False
-            r.call("send_coords", pose, speed, 1)
-            if not r.wait_in_position(pose, 1, stop_event=ev, strict=True):
-                if ev.is_set():
-                    return False
-                raise RuntimeError("Could not confirm the bin position. Suction remains on.")
+        release[2] = self._release_z(above_bin[2])
 
         if ev.is_set():
             return False
+        r.call("send_coords", above_bin, 40, 1)
+        r.wait_in_position(above_bin, 1, stop_event=ev)
+        if ev.is_set():
+            return False
+        r.call("send_coords", release, 15, 1)            # slow: the object must not swing on the way down
+        r.wait_in_position(release, 1, timeout=10.0, stop_event=ev)
+        if ev.is_set():
+            return False
+        now = r.read("get_coords", 3)
+        if now and now[2] - release[2] > 15:
+            self.log(f"Arm stopped at z={now[2]:.1f}, {now[2] - release[2]:.0f} mm above the release height "
+                     f"{release[2]:.1f}; releasing there (check the release height in the vision panel)")
         r.pump_off()
-        if ev.wait(0.5):
-            return True
+        time.sleep(0.8)                                  # let the vacuum vent so the object settles before the lift
 
-        # Clear the rim vertically before swinging back to the camera pose.
-        r.call("send_coords", above_bin, 20, 1)
-        if r.wait_in_position(above_bin, 1, stop_event=ev, strict=True) and not ev.is_set():
+        # Lift straight out of the bin before swinging back, so the rim is not clipped.
+        r.call("send_coords", above_bin, 25, 1)
+        r.wait_in_position(above_bin, 1, stop_event=ev)
+        if not ev.is_set():
             home = g["observe_pose"]
             r.call("send_angles", home, 25)
             r.wait_in_position(home, 0, stop_event=ev)
-        else:
-            self.auto = False
-            if not ev.is_set():
-                self.log("Object released, but the arm did not confirm clearance above the bin.")
         return True
 
     def _detect_now(self, label, mode, near=None):

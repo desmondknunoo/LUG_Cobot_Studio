@@ -16,7 +16,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-API = "http://127.0.0.1:8765/api"
+API = "http://127.0.0.1:8770/api"
 
 
 def via_studio(timeout):

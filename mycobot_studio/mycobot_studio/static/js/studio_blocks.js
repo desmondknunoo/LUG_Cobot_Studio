@@ -67,7 +67,7 @@
               { type: "field_dropdown", name: "BIN", options: [["by colour / shape", ""], ["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"]] },
               { type: "field_number", name: "DROP_LOWER_MM", value: 55, min: 0, max: 55, precision: 1 }],
       previousStatement: null, nextStatement: null, colour: C.vision,
-      tooltip: "Keeps picking until no matching cube has been seen for 6 seconds. Shape mode ignores the colour filter." },
+      tooltip: "Keeps picking until no matching cube has been seen for 6 seconds. Shape mode ignores the colour filter. Before letting go the arm lowers into the bin: to the release height taught in the AiKit vision panel, or by this many mm when none is taught." },
     { type: "vision_start", message0: "AiKit: start auto picking by %1", args0: [{ type: "field_dropdown", name: "MODE", options: MODES }],
       previousStatement: null, nextStatement: null, colour: C.vision },
     { type: "vision_pick_all_shape", message0: "AiKit: pick all %1 cards by shape into bin %2",
