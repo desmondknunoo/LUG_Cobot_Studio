@@ -14,6 +14,8 @@ Everything that differs between Elephant Robotics arms lives in one `RobotProfil
 | `coord_axes`, `coord_min`, `coord_max` | tool axes and limits | X Y Z RX RY RZ |
 | `poses` | named joint poses; `zero` and `observe` drive the jog buttons and the *go to pose* block | AiKit observe pose |
 | `end_effectors` | `suction_pump` and `gripper` and how they are switched | pump on base pins 2 + 5, LOW = on |
+| `default_tool` | which tool the *tool grip* / *tool release* blocks drive: `suction_pump` or `gripper`. Empty means the pump when the profile has one, else the gripper | "" (pump) |
+| `has_camera` | false hides the AiKit vision panel and the vision toolbox category, and makes the camera and vision endpoints answer "this model has no camera" | true |
 | `has_led` | shows the LED picker | true |
 | `aikit` | pick geometry: observe / grab / carry poses, tool orientation, approach height, drop zones A–D | tuned on a real kit |
 | `verified` | false shows a "not yet verified" banner | true |
@@ -26,26 +28,53 @@ Suction pump types:
 - `rpi_gpio`: Raspberry Pi GPIO pins via `RPi.GPIO`, for the Pi editions. Only works when Studio runs on the arm's own Pi.
 - `gpio_state`: `set_gpio_state(on/off)`, for the ultraArm.
 
+Gripper types (the `gripper` entry of `end_effectors`):
+
+| Key | Meaning | 280 M5 | myCobot 320 | ultraArm |
+|---|---|---|---|---|
+| `open` | value that opens the gripper | – (1 = close is the driver default) | 0 | 100 |
+| `close` | value that closes the gripper | – | 1 | 0 |
+| `speed` | default gripper speed when the caller gives none | 70 | 100 | 500 |
+| `mode` | `set_gripper_mode` sent once after connecting | – | 0 (transparent) | – |
+| `gripper_type` | third argument of `set_gripper_state` | – | 1 (adaptive) | – |
+| `value_control` | false hides the raw *gripper to … %* block | – | false | – |
+
+The *gripper open* / *gripper close* blocks and the GUI buttons always use these values, so one program runs on every model. The raw `set_gripper_state` / `set_gripper_value` calls stay untouched for scripts that drive the driver directly.
+
 ## How models differ in practice
 
 - **Joint and axis counts.** Motion blocks always carry six values. Studio trims them for the myPalletizer (4 joints; coordinates X Y Z RZ, taken from X Y Z and RZ) and the ultraArm (3), and pads with 0 for the 7-joint myArm.
 - **The myPalletizer's `send_coords`** takes no linear/angular mode; Studio drops that argument.
 - **The ultraArm** uses a G-code API (`set_angles`, `get_angles_info`, `go_zero`). `UltraArmAdapter` maps the common calls onto it and homes the arm on connect.
+- **Gripper-only models.** The myCobot 320 M5 and the ultraArm P340 have no suction pump and no camera. Their profiles carry only a `gripper`, `has_camera` is false, and Studio hides the pump buttons, the AiKit vision panel and the vision toolbox category. The camera and vision endpoints then answer with a clear message instead of failing on a missing device.
 - **Commands a model does not have** answer "not supported by the <model>" instead of crashing.
 
 ## Adding or overriding a profile without changing code
 
 Drop a JSON file into the `profiles/` folder of your user data folder (`%APPDATA%\myCobot Studio\profiles` on Windows). A file whose `id` (or file name) matches a built-in profile is merged over it, so you only list what changes. Any other id adds a new model. Restart Studio afterwards.
 
-Correct the myCobot 320's pump pins and mark it verified:
+Fit a suction pump to the myCobot 320 and mark it verified:
 
 ```json
 {
   "id": "mycobot320_m5",
-  "end_effectors": { "suction_pump": { "pins": [1, 2] } },
+  "end_effectors": { "suction_pump": { "type": "basic_output", "pins": [1, 2], "active_low": true } },
+  "default_tool": "suction_pump",
   "verified": true
 }
 ```
+
+Give a model a camera it does not have (or take one away):
+
+```json
+{
+  "id": "mycobot320_m5",
+  "has_camera": false,
+  "verified": true
+}
+```
+
+`verified` only means "Studio has been run on this arm's hardware". Leave it false until you have actually driven the model.
 
 ## Teaching AiKit poses for another model
 

@@ -45,9 +45,22 @@ These ship with Studio and appear under *saved programs…*. Run them in this or
 | `example_3_pick_and_drop_left` | picks at X 160 / Y 0 (board centre) and drops 60 mm to the left | a cube on the board centre |
 | `example_4_camera_pick_led` | observe pose, one colour pick, LED lights in the cube's colour | AiKit board with markers, one coloured cube |
 | `example_5_pick_by_joint_angles` | pick-and-place using four taught joint poses only (no camera, no coordinates) | re-teach the four poses with **+ current pose** before the first run |
+| `gripper_320_grab_and_drop` | myCobot 320 M5: open the gripper, close it on the object, carry it to the drop pose, open it again (5 times) | an object to pick, the poses taught for your table |
+| `gripper_ultraarm_grab_and_drop` | ultraArm P340: close the gripper on the object, move to the drop coordinates, open it again (5 times) | an object to pick, the coordinates taught for your table |
 | `tutorial_A_manual_pick_place`, `tutorial_B_colour_sorter` | the two worked examples from the [suction pump tutorial](SUCTION_PUMP_TUTORIAL.md) | see the tutorial |
 
 The examples were written for the 280 M5. On other models check the coordinates first.
+
+## Robots without a camera or a pump
+
+The myCobot 320 M5 and the ultraArm P340 have a gripper but neither a suction pump nor a camera. Pick the model in the header dropdown and Studio adapts:
+
+- The **pump** buttons and the *suction pump* block are gone; the **gripper** buttons and blocks stay.
+- The **AiKit vision** panel and the whole vision toolbox category are gone, and the camera and vision endpoints answer with "this model has no camera".
+- The *gripper open* / *gripper close* blocks and buttons use each arm's own values, so you do not have to remember them: the 320 opens with `set_gripper_state(0, 100, 1)` and closes with `(1, 100, 1)`, the ultraArm opens with `set_gripper_state(100, 500)` and closes with `(0, 500)`. Leave the speed field empty to use the arm's own speed.
+- The **tool grip** / **tool release** blocks always work: they close and open whatever tool the model has (the pump on a 280 M5, the gripper on a 320 or ultraArm).
+
+Both models still show the "not yet verified" banner: their profiles were written from the sample programs that came with the arms, not from Studio running on the hardware.
 
 ## Vision assets and calibration
 
@@ -64,7 +77,7 @@ Everything the GUI does goes through JSON endpoints on http://127.0.0.1:8765:
 | `GET /api/info` | app name, version, user data folder |
 | `GET /api/profiles`, `GET/POST /api/profile {"id"}` | list robot models, read or change the selected one |
 | `GET /api/ports`, `POST /api/connect {"port","baud"}`, `POST /api/disconnect` | serial connection (`"port": "SIMULATED"` for the virtual arm) |
-| `POST /api/cmd {"name","args"}` | one whitelisted pymycobot call, `pump_on` / `pump_off`, or `go_pose ["zero"/"observe", speed]` |
+| `POST /api/cmd {"name","args"}` | one whitelisted pymycobot call, `pump_on` / `pump_off`, `grip` / `release`, `gripper_open` / `gripper_close` (the gripper ones use the model's own values and speed), or `go_pose ["zero"/"observe", speed]` |
 | `GET /api/status`, `GET /api/log?since=N` | arm, vision and program state; console lines |
 | `POST /api/run {"code"}`, `POST /api/stop` | run generated block code; stop everything |
 | `POST /api/vision/start {"mode","auto","dry_run","target","bin"}`, `POST /api/vision/stop` | AiKit picking |
