@@ -1,0 +1,196 @@
+{
+ "blocks": {
+  "languageVersion": 0,
+  "blocks": [
+   {
+    "type": "text_print",
+    "x": 40,
+    "y": 40,
+    "inputs": {
+     "TEXT": {
+      "shadow": {
+       "type": "text",
+       "fields": {
+        "TEXT": "ultraArm P340 - grab and drop with the gripper (5 times)"
+       }
+      }
+     }
+    },
+    "next": {
+     "block": {
+      "type": "controls_repeat_ext",
+      "inputs": {
+       "TIMES": {
+        "shadow": {
+         "type": "math_number",
+         "fields": {
+          "NUM": 5
+         }
+        }
+       },
+       "DO": {
+        "block": {
+         "type": "wait_seconds",
+         "inputs": {
+          "SEC": {
+           "shadow": {
+            "type": "math_number",
+            "fields": {
+             "NUM": 4
+            }
+           }
+          }
+         },
+         "next": {
+          "block": {
+           "type": "mc_gripper_state",
+           "fields": {
+            "STATE": "1"
+           },
+           "inputs": {
+            "SPEED": {
+             "shadow": {
+              "type": "math_number",
+              "fields": {
+               "NUM": 500
+              }
+             }
+            }
+           },
+           "next": {
+            "block": {
+             "type": "wait_seconds",
+             "inputs": {
+              "SEC": {
+               "shadow": {
+                "type": "math_number",
+                "fields": {
+                 "NUM": 1
+                }
+               }
+              }
+             },
+             "next": {
+              "block": {
+               "type": "mc_send_coords",
+               "fields": {
+                "MODE": "0"
+               },
+               "inputs": {
+                "X": 0,
+                "Y": 340,
+                "Z": 0,
+                "RX": 180,
+                "RY": 0,
+                "RZ": 0,
+                "SPEED": {
+                 "shadow": {
+                  "type": "math_number",
+                  "fields": {
+                   "NUM": 200
+                  }
+                 }
+                }
+               },
+               "next": {
+                "block": {
+                 "type": "wait_seconds",
+                 "inputs": {
+                  "SEC": {
+                   "shadow": {
+                    "type": "math_number",
+                    "fields": {
+                     "NUM": 1
+                    }
+                   }
+                  }
+                 },
+                 "next": {
+                  "block": {
+                   "type": "mc_gripper_state",
+                   "fields": {
+                    "STATE": "0"
+                   },
+                   "inputs": {
+                    "SPEED": {
+                     "shadow": {
+                      "type": "math_number",
+                      "fields": {
+                       "NUM": 500
+                      }
+                     }
+                    }
+                   },
+                   "next": {
+                    "block": {
+                     "type": "wait_seconds",
+                     "inputs": {
+                      "SEC": {
+                       "shadow": {
+                        "type": "math_number",
+                        "fields": {
+                         "NUM": 3
+                        }
+                       }
+                      }
+                     },
+                     "next": {
+                      "block": {
+                       "type": "mc_send_coords",
+                       "fields": {
+                        "MODE": "0"
+                       },
+                       "inputs": {
+                        "X": -340,
+                        "Y": 0,
+                        "Z": 0,
+                        "RX": 180,
+                        "RY": 0,
+                        "RZ": 0,
+                        "SPEED": {
+                         "shadow": {
+                          "type": "math_number",
+                          "fields": {
+                           "NUM": 200
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "next": {
+       "block": {
+        "type": "text_print",
+        "inputs": {
+         "TEXT": {
+          "shadow": {
+           "type": "text",
+           "fields": {
+            "TEXT": "done"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ }
+}

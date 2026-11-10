@@ -67,7 +67,7 @@ def open_link(text):
 
 
 class Arm:
-    """Thin stand-in for Studio's `mc`: mc.<driver command>(...) plus pump_on / pump_off."""
+    """Thin stand-in for Studio's `mc`: mc.<driver command>(...) plus pump_on / pump_off / grip / release."""
 
     def __init__(self, conn):
         self._conn = conn
@@ -82,6 +82,14 @@ class Arm:
 
     def pump_off(self):
         self._conn.pump_off()
+
+    def grip(self):
+        """Close the tool: the pump on a 280 M5, the gripper on a 320 / ultraArm."""
+        self._conn.grip()
+
+    def release(self):
+        """Open the tool: the pump off on a 280 M5, the gripper open on a 320 / ultraArm."""
+        self._conn.release()
 
     def get_angle(self, joint):
         """Angle of one joint (1-6), like the 'angle of J…' block."""
@@ -149,6 +157,8 @@ def _describe(p, needs_camera):
         tags.append("verified on hardware")
     if needs_camera:
         tags.append("AiKit picking ready" if p.aikit is not None else "no AiKit pick poses")
+    elif not p.has_camera:
+        tags.append("no camera")
     if not p.supports_pump:
         tags.append("no pump")
     if not p.has_led:
