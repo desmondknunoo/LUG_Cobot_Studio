@@ -2,6 +2,7 @@
 
 import array
 from importlib.util import find_spec
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 import subprocess
 import sys
@@ -37,8 +38,12 @@ class OfflineTwi:
         return self._model_dir("stable-twi-tts", ("model.onnx", "config.json", "tokens.txt", "voices.json"))
 
     def available(self):
+        try:
+            sherpa_compatible = version("sherpa-onnx").split(".", 1)[0] == "1"
+        except PackageNotFoundError:
+            sherpa_compatible = False
         return {
-            "nano": bool(self.nano_dir() and find_spec("sherpa_onnx")),
+            "nano": bool(self.nano_dir() and sherpa_compatible and find_spec("sherpa_onnx")),
             "stable": bool(self.stable_dir() and find_spec("stable_twi_tts") and find_spec("ghana_g2p")),
         }
 
@@ -62,6 +67,8 @@ class OfflineTwi:
         if model is None:
             raise FileNotFoundError("Extract the nano-twi bundle into models/voices/twi-candidates")
         if self._nano is None:
+            if not self.available()["nano"]:
+                raise RuntimeError("Nano-twi needs sherpa-onnx>=1.12,<2 for its eSpeak phonemizer")
             import sherpa_onnx as sherpa
 
             matcha = sherpa.OfflineTtsMatchaModelConfig(

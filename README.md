@@ -124,7 +124,7 @@ The same examples exist as HTTP and stand-alone Python under `examples/`. Close 
 The Speech panel sets the language and whether each pick is announced before it happens.
 
 - **English**: Piper, offline.
-- **Twi**: Meta MMS-TTS Akan, offline. Its licence (CC BY-NC 4.0) allows non-commercial use only.
+- **Twi**: Choose Nano-twi, Stable Twi, Meta MMS or GhanaNLP Khaya under **Speech → Twi voice**. See the [speech setup](mycobot_studio/docs/USER_GUIDE.md) for offline voices.
 - **Other Ghanaian languages**: GhanaNLP Khaya, online. Paste your API key in the Speech panel.
 
 ## 8. Teach new picture cards

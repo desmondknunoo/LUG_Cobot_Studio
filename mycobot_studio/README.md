@@ -65,7 +65,7 @@ py -3.11 scripts/fetch_assets.py --twi --source
 
 On Windows, `start.bat` installs the source app's dependencies into `.venv-lug` on first launch and opens http://127.0.0.1:8770.
 
-For offline Twi in the source app, install `sherpa-onnx` and `stable-twi-tts[twi]` using the same Python interpreter as Studio. Extract the Nano-twi bundle into `models/voices/twi-candidates/nano-twi` and place the Stable Twi model and its config, tokens and voice list in `models/voices/twi-candidates/stable-twi-tts`. Under **Speech → Twi voice**, choose Nano-twi or Stable Twi and try a phrase. Stable Twi uses the `twi-6` voice and its weights are licensed CC BY-NC 4.0.
+For offline Twi in the source app, run `python -m pip install "sherpa-onnx>=1.12,<2" "stable-twi-tts[twi]"` using the same Python interpreter as Studio. Nano-twi needs Sherpa 1.x for its eSpeak phonemizer. Extract the Nano-twi bundle into `models/voices/twi-candidates/nano-twi` and place the Stable Twi model and its config, tokens and voice list in `models/voices/twi-candidates/stable-twi-tts`. Under **Speech → Twi voice**, choose Nano-twi or Stable Twi and try a phrase. Stable Twi uses the `twi-6` voice and its weights are licensed CC BY-NC 4.0.
 
 The YOLOv5 model is not included either (AGPL-3.0). It is only needed for the YOLO mode: put `yolov5s.onnx` and `coco.names` in `models/`.
 

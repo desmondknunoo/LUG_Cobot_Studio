@@ -23,8 +23,10 @@ Image mode recognises the kit's picture cards by SIFT keypoints against `mycobot
 Every pick in every mode is announced out loud before the arm moves ("red cube", "triangle card", "QR cube number 2", "tomatoes"):
 
 - **English** is spoken offline by Piper with the `en_US-lessac-medium` ONNX voice.
-- **Twi offline** uses Meta's MMS Akan voice (`mms-tts-aka`, 114 MB ONNX from huggingface.co/onnx-community/mms-tts-aka-ONNX, licence CC BY-NC 4.0, non-commercial use only). Put it in your user folder's `models/voices/mms-tts-aka/` (or run `python scripts/fetch_assets.py --twi` in a source checkout). English phrases are turned into Twi with the editable word list `twi_phrases` in `speech.json` ("red cube" → "kɔkɔɔ"); please have a Twi speaker check the words. Twi typed into a *say* block is spoken as written.
-- **Ewe, Ga, Dagbani, Hausa** go through GhanaNLP's Khaya API. Paste the free key in the Speech panel; it translates the phrase and speaks it. With a key saved, Twi also uses its translator. Set `"twi_engine": "ghananlp"` in `speech.json` to use GhanaNLP's Twi voice instead of MMS.
+- **Twi** has a voice selector under **Speech → Twi voice**. Choose **Nano-twi** for offline Asante Twi, **Stable Twi** for its offline `twi-6` voice, or **Meta MMS** to use the previous offline voice. The local word list `twi_phrases` in `speech.json` maps common announcements such as “red cube” to “kɔkɔɔ”. You can also type full Twi sentences into the Speech panel or a *say* block.
+- **Ewe, Ga, Dagbani, Hausa** and the **GhanaNLP Khaya** Twi voice use GhanaNLP's API. Paste your key in the Speech panel to enable online translation and speech.
+
+To try an offline Twi voice, follow the [model and runtime setup](../README.md#from-source-any-os-python-310-to-313), restart Studio, then select the voice under **Speech**. Type “Akwaaba! Yɛawie.” and press **Say** to hear it. Enable **Announce picks** to use the same voice for colour and object names. A voice marked **setup required** is missing its runtime or model files.
 
 Playback uses winsound on Windows, `afplay` on macOS and `paplay`, `aplay` or `ffplay` on Linux.
 

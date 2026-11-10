@@ -22,6 +22,8 @@ import traceback
 import cv2
 import numpy as np
 
+from mycobot_studio.research_log import csv_path_for, research_settings, timestamp, write_attempt
+
 from mycobot_studio.app_paths import PICTURE_CARDS_DIR, find_asset
 from mycobot_studio.robot.robot_profiles import MYCOBOT280_M5_AIKIT
 
@@ -127,12 +129,14 @@ class Vision:
     # ---------------------------------------------------------------- config
     def _load_config(self):
         cfg = json.loads(json.dumps(DEFAULT_CONFIG))
+        cfg["research"] = research_settings({})
         try:
             with open(self.config_path, encoding="utf-8") as f:
                 saved = json.load(f)
             cfg["camera_index"] = saved.get("camera_index", cfg["camera_index"])
             cfg["release_z"] = saved.get("release_z")   # taught soft-drop height in the bins (tool Z, mm); None = not taught
             cfg["calib"] = [p for p in saved.get("calib", []) if all(k in p for k in ("u", "v", "X", "Y"))]
+            cfg["research"] = research_settings(saved)
             for m in MODES:
                 cfg["modes"][m].update(saved.get("modes", {}).get(m, {}))
             if "qr" not in saved.get("modes", {}) and "color" in saved.get("modes", {}):
@@ -151,6 +155,11 @@ class Vision:
             self.cfg["release_z"] = None if z in (None, "") else self._check_release_z(float(z))
         if "calib" in new_cfg:   # replace the learned camera->arm points (empty list clears them)
             self.cfg["calib"] = [p for p in new_cfg["calib"] if all(k in p for k in ("u", "v", "X", "Y"))][-40:]
+            self._fit = None
+        if "research" in new_cfg:   # research-mode switches and labels (see research_log.py)
+            merged = dict(self.cfg.get("research") or {})
+            merged.update(new_cfg["research"] or {})
+            self.cfg["research"] = research_settings({"research": merged})
             self._fit = None
         for m, vals in new_cfg.get("modes", {}).items():
             if m in MODES:
@@ -675,20 +684,32 @@ class Vision:
 
     def _pick_job(self, x, y, zone, label, mode, uv=(0.0, 0.0)):
         ev = self.pick_stop
+        rs = research_settings(self.cfg)
+        offsets = self.RETRY_OFFSETS[:rs["max_attempts"]] if rs["enabled"] else self.RETRY_OFFSETS
+        if rs["enabled"]:
+            self._research_obj = getattr(self, "_research_obj", 0) + 1
         try:
             self.log(f"Picking {label} at x={x:.1f} y={y:.1f} -> zone {ZONE_NAMES[zone]}")
             self._announce(label, mode)
-            for attempt, (dx, dy) in enumerate(self.RETRY_OFFSETS):
+            for attempt, (dx, dy) in enumerate(offsets):
                 if ev.is_set():
                     return
                 tx, ty = x + dx, y + dy
+                row = {"mode": mode, "label": label, "attempt_idx": attempt, "detected_u": uv[0], "detected_v": uv[1],
+                       "target_x": tx, "target_y": ty, "offset_dx": dx, "offset_dy": dy, "bin": ZONE_NAMES[zone],
+                       "fit_active": self._affine() is not None, "n_calib_points": len(self.cfg.get("calib", [])),
+                       "t_start": timestamp()}
                 self._grasp(tx, ty, mode, zone)
                 if ev.is_set():
+                    self._research_row(rs, row, "stopped")
                     return
                 seen = self._detect_now(label, mode, near=(x, y))
                 # 25 mm: cards/cubes can sit 40 mm apart, so a neighbour must not count as "still there"
-                still_there = seen is not None and math.dist((seen[0], seen[1]), (x, y)) < 25
+                dist = math.dist((seen[0], seen[1]), (x, y)) if seen is not None else None
+                still_there = dist is not None and dist < 25
+                row.update(check_seen=seen is not None, check_dist_mm=dist)
                 if not still_there:
+                    self._research_row(rs, row, "picked")
                     self._learn(uv, tx, ty, label)
                     try:
                         placed = self._place(zone)
@@ -700,13 +721,14 @@ class Vision:
                     self.picks += 1
                     self.log(f"Pick #{self.picks} done" + (f" (after {attempt} retries)" if attempt else ""))
                     return
+                self._research_row(rs, row, "gave_up" if attempt == len(offsets) - 1 else "missed")
                 self.robot.pump_off()
                 self.log(f"Grab missed at x={tx:.1f} y={ty:.1f}; object still at x={seen[0]:.1f} y={seen[1]:.1f}, retrying")
                 x, y, uv = seen[0], seen[1], (seen[2], seen[3])
             # Without this the object is detected again straight away and the whole retry list restarts,
             # over and over until pick_all()'s timeout. Remember the spot and move on to the others.
             self.skip_spots.append((x, y, label))
-            self.log(f"Gave up on {label} at x={x:.1f} y={y:.1f} after {len(self.RETRY_OFFSETS)} tries; "
+            self.log(f"Gave up on {label} at x={x:.1f} y={y:.1f} after {len(offsets)} tries; "
                      f"skipping it for the rest of this run (check the offsets with Dry run)")
             observe = self._geometry()["observe_pose"]
             self.robot.call("send_angles", observe, 25)
@@ -833,8 +855,26 @@ class Vision:
         return rx, ry, u, v
 
     # ---------------------------------------------------------------- learned camera -> arm mapping
+    def _research_row(self, rs, row, result):
+        """Append one pick attempt to the research CSV when research mode is on. Never breaks a pick."""
+        if not rs["enabled"]:
+            return
+        try:
+            row = dict(row, result=result, t_end=timestamp(), run_id=rs["run_id"], condition=rs["condition"],
+                       layout_id=rs["layout_id"], object_idx=getattr(self, "_research_obj", 0))
+            write_attempt(csv_path_for(rs, getattr(self, "config_path", ".")), row)
+        except Exception as e:
+            self.log(f"Research log: could not write the CSV row ({e})")
+
+    def _learning_on(self):
+        """False only when research mode is on with learning switched off (the ablation conditions)."""
+        rs = research_settings(self.cfg)
+        return not rs["enabled"] or rs["learning"]
+
     def _learn(self, uv, X, Y, label):
         """Store a confirmed (camera mm, arm mm) pair; with 3+ points the mapping is fitted from them."""
+        if not self._learning_on():
+            return
         u, v = uv
         if abs(u) + abs(v) == 0:
             return
@@ -847,6 +887,8 @@ class Vision:
 
     def _affine(self):
         """Least-squares fit X = a*u + b*v + c, Y = d*u + e*v + f from the learned points, or None."""
+        if not self._learning_on():
+            return None
         if getattr(self, "_fit", None) is not None:
             return self._fit or None
         pts = self.cfg.get("calib", [])
