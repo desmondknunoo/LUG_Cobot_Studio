@@ -57,7 +57,9 @@ class RobotProfile:
     coord_max: list = field(default_factory=list)
     poses: dict = field(default_factory=dict)     # name -> joint angles; "zero" and "observe" always exist
     end_effectors: dict = field(default_factory=dict)
+    default_tool: str = ""                        # "" = suction_pump if fitted, else gripper
     has_led: bool = True
+    has_camera: bool = True
     aikit: dict = None                            # AiKit pick geometry; None = vision is detection-only
     verified: bool = False                        # True once Studio has been run on this model's hardware
     notes: str = ""
@@ -82,6 +84,15 @@ class RobotProfile:
     @property
     def supports_gripper(self):
         return "gripper" in self.end_effectors
+
+    @property
+    def tool(self):
+        """The end effector grip()/release() drive: `default_tool`, else pump if fitted, else gripper."""
+        if self.default_tool:
+            return self.default_tool
+        if "suction_pump" in self.end_effectors:
+            return "suction_pump"
+        return "gripper" if "gripper" in self.end_effectors else ""
 
     def fit_angles(self, angles):
         """Trim or zero-pad a joint list to this arm's joint count (blocks always carry six values)."""
@@ -112,6 +123,7 @@ class RobotProfile:
         d["supports_pump"] = self.supports_pump
         d["supports_gripper"] = self.supports_gripper
         d["supports_aikit_picking"] = self.aikit is not None
+        d["tool"] = self.tool
         return d
 
 
@@ -145,10 +157,11 @@ def _builtin_profiles():
             angle_min=[-168, -135, -145, -148, -168, -180], angle_max=[168, 135, 145, 148, 168, 180],
             coord_min=[-350, -350, -41, -180, -180, -180], coord_max=[350, 350, 523.9, 180, 180, 180],
             poses={"zero": [0, 0, 0, 0, 0, 0], "observe": [0, 0, 0, 0, 0, 0]},
-            end_effectors={"suction_pump": {"type": "basic_output", "pins": [1, 2], "active_low": True,
-                                            "label": "Suction pump on base outputs 1 + 2 (check your wiring)"},
-                           "gripper": {"type": "adaptive", "label": "Adaptive / electric gripper"}},
-            notes="Pump pins and observe pose not yet verified on hardware; override in profiles/mycobot320_m5.json.",
+            end_effectors={"gripper": {"type": "adaptive", "mode": 0, "gripper_type": 1,
+                                         "open": 0, "close": 1, "speed": 100, "value_control": False,
+                                         "label": "Electric gripper (0 = open, 1 = close)"}},
+            has_camera=False,
+            notes="Configured from the supplied COM4 gripper program. No suction pump or camera is fitted.",
         ),
         RobotProfile(
             id="mecharm270_m5", name="mechArm 270 M5", driver="MechArm270",
@@ -185,11 +198,11 @@ def _builtin_profiles():
             joint_count=3, angle_min=[-150, -20, -5], angle_max=[170, 90, 110],
             coord_axes=["X", "Y", "Z"], coord_min=[-340, -340, 0], coord_max=[340, 340, 270.58],
             poses={"zero": [0, 0, 0], "observe": [0, 0, 0]},
-            end_effectors={"suction_pump": {"type": "gpio_state", "on": 0, "off": 1,
-                                            "label": "Suction pump (set_gpio_state)"},
-                           "gripper": {"type": "ultraarm", "label": "Gripper"}},
-            has_led=False,
-            notes="Different command set (G-code based); Studio maps the common calls. Runs go_zero() on connect.",
+            end_effectors={"gripper": {"type": "ultraarm", "open": 100, "close": 0, "speed": 500,
+                                         "label": "Gripper (100 = open, 0 = closed)"}},
+            has_led=False, has_camera=False,
+            notes="Configured from the supplied COM9 gripper program (0 = full close, 100 = full open). "
+                  "No suction pump or camera is fitted; runs go_zero() on connect.",
         ),
     ]
 
