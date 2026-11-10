@@ -46,10 +46,16 @@ function loadWorkspace(state) {
   Blockly.serialization.workspaces.load(state, ws);
   generate();
 }
+// A camera-less robot gets a starter without the AiKit blocks (they would fail at run time).
+let starterLoaded = false;
+function starterFor(p) {
+  return p && p.has_camera ? STARTER : (window.STARTER_NO_CAMERA || STARTER);
+}
 try {
   const saved = localStorage.getItem("mcstudio.ws");
   loadWorkspace(saved ? JSON.parse(saved) : STARTER);
-} catch (e) { loadWorkspace(STARTER); }
+  starterLoaded = !saved;
+} catch (e) { loadWorkspace(STARTER); starterLoaded = true; }
 
 // ------------------------------------------------------------ robot model (profile)
 let profile = null;
@@ -68,6 +74,11 @@ function applyProfile(p) {
   $$("[data-tool=pump]").forEach((e) => (e.hidden = !p.supports_pump));
   $$("[data-tool=gripper]").forEach((e) => (e.hidden = !p.supports_gripper));
   $$("[data-tool=led]").forEach((e) => (e.hidden = !p.has_led));
+  $("#visionPanel").hidden = !p.has_camera;
+  if (!p.has_camera) { showCamera(false); api("camera/stop", {}).catch(() => {}); }
+  else if (!camOn) setCamera(true);                 // the camera belongs to the model: open it with it
+  if (starterLoaded) { loadWorkspace(starterFor(p)); starterLoaded = false; }
+  ws.updateToolbox(window.toolboxForProfile(p));
   $("#aikitNote").hidden = p.supports_aikit_picking;
   $("#aikitNote").textContent = `AiKit pick poses are not set up for the ${p.name}: the camera detects and recognises, but the arm will not pick. See docs/ROBOT_PROFILES.md to add them.`;
   $("#modelNote").hidden = p.verified;
@@ -153,8 +164,8 @@ $("#btnRelease").onclick = () => cmd("release_all_servos");
 $("#btnPowerOn").onclick = () => cmd("power_on");
 $("#btnPumpOn").onclick = () => cmd("pump_on");
 $("#btnPumpOff").onclick = () => cmd("pump_off");
-$("#btnGripOpen").onclick = () => cmd("set_gripper_state", 0, 70);
-$("#btnGripClose").onclick = () => cmd("set_gripper_state", 1, 70);
+$("#btnGripOpen").onclick = () => cmd("gripper_open");
+$("#btnGripClose").onclick = () => cmd("gripper_close");
 $("#ledColor").oninput = (e) => {
   const h = e.target.value;
   cmd("set_color", parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16));
@@ -278,7 +289,8 @@ $("#upload").onchange = async (e) => {
 $("#copyCode").onclick = () => navigator.clipboard.writeText($("#code").value).then(() => toast("Python copied", false));
 async function refreshSaved() {
   const names = await api("workspaces");
-  const groups = { "Cubes (colour)": (n) => n.startsWith("cubes_"), "Cards (shape)": (n) => n.startsWith("cards_"),
+  const groups = { "Grippers (no camera)": (n) => n.startsWith("gripper_"),
+                   "Cubes (colour)": (n) => n.startsWith("cubes_"), "Cards (shape)": (n) => n.startsWith("cards_"),
                    "QR cubes (ArUco id)": (n) => n.startsWith("qr_"), "Picture cards + speech": (n) => n.startsWith("images_"), "Other": () => true };
   let html = "<option value=''>saved programs…</option>";
   const used = new Set();
@@ -324,8 +336,8 @@ async function poll() {
     const v = s.vision;
     $("#visState").textContent = `${v.mode ? v.mode + " · " : ""}${v.state}${v.detail ? " · " + v.detail : ""}  (picks: ${v.picks})`;
     $("#visLast").textContent = v.last ? `last: ${v.last.label} → zone ${v.last.zone} at x=${v.last.x} y=${v.last.y}` : "";
-    if (v.camera !== camOn) showCamera(v.camera);                       // a block program may have switched the camera
-    if (document.activeElement !== $("#camIndex") && $("#camIndex").value !== String(v.camera_index)) fillCameras([], v.camera_index);
+    if (profile?.has_camera && v.camera !== camOn) showCamera(v.camera); // a block program may have switched the camera
+    if (profile?.has_camera && document.activeElement !== $("#camIndex") && $("#camIndex").value !== String(v.camera_index)) fillCameras([], v.camera_index);
     $("#runState").textContent = s.runner.running ? `running ${s.runner.elapsed}s` : "idle";
     $("#runState").className = s.runner.running ? "badge run" : "badge";
     $("#run").disabled = s.runner.running;
@@ -353,5 +365,4 @@ loadVisCfg();
 loadSpeech();
 refreshSaved();
 poll();
-setCamera(true);
 window.addEventListener("resize", () => Blockly.svgResize(ws));
