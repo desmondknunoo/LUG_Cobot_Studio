@@ -35,6 +35,27 @@ def test_every_driver_class_exists_in_pymycobot():
         assert hasattr(pymycobot, p.driver), p.driver
 
 
+def test_gripper_only_profiles_do_not_offer_camera_or_pump():
+    for pid in ("mycobot320_m5", "ultraarm_p340"):
+        p = get_profile(pid)
+        assert p.supports_gripper
+        assert not p.supports_pump
+        assert not p.has_camera
+        assert p.tool == "gripper"
+
+
+def test_pump_profiles_use_the_pump_as_their_tool():
+    for pid in ("mycobot280_m5", "mecharm270_m5", "mypalletizer260_m5"):
+        assert get_profile(pid).tool == "suction_pump"
+
+
+def test_gripper_profiles_keep_their_native_open_and_close_values():
+    p320 = get_profile("mycobot320_m5").end_effectors["gripper"]
+    assert (p320["open"], p320["close"], p320["speed"]) == (0, 1, 100)
+    ultra = get_profile("ultraarm_p340").end_effectors["gripper"]
+    assert (ultra["open"], ultra["close"], ultra["speed"]) == (100, 0, 500)
+
+
 def test_fit_angles_and_coords_for_palletizer():
     p = get_profile("mypalletizer260_m5")
     assert p.fit_angles([1, 2, 3, 4, 5, 6]) == [1, 2, 3, 4]
@@ -50,15 +71,18 @@ def test_out_of_limits_reports_joint():
 
 def test_user_json_overrides_and_adds(tmp_path):
     (tmp_path / "mycobot320_m5.json").write_text(json.dumps(
-        {"end_effectors": {"suction_pump": {"pins": [3, 4]}}, "verified": True}))
+        {"end_effectors": {"gripper": {"speed": 42},
+                           "suction_pump": {"type": "basic_output", "pins": [3, 4]}}, "verified": True}))
     (tmp_path / "my_custom.json").write_text(json.dumps(
         {"name": "Custom", "driver": "MyCobot280", "angle_min": [-1] * 6, "angle_max": [1] * 6}))
     (tmp_path / "broken.json").write_text("{not json")
     msgs = []
     profiles = load_profiles(tmp_path, msgs.append)
     p320 = profiles["mycobot320_m5"]
-    assert p320.end_effectors["suction_pump"]["pins"] == [3, 4]
-    assert p320.end_effectors["suction_pump"]["type"] == "basic_output"     # merged, not replaced
+    assert p320.end_effectors["suction_pump"]["pins"] == [3, 4]       # a pump can be added back
+    assert p320.end_effectors["gripper"]["speed"] == 42                # overridden
+    assert p320.end_effectors["gripper"]["open"] == 0                  # merged, not replaced
+    assert p320.end_effectors["gripper"]["close"] == 1
     assert p320.verified
     assert profiles["my_custom"].name == "Custom"
     assert any("broken.json" in m for m in msgs)

@@ -81,6 +81,9 @@ def test_cube_that_beats_every_retry_is_skipped_not_retried_forever(vision):
         def pump_off(self):
             pass
 
+        def release(self):
+            pass
+
     vision.robot = FakeArm()
     vision.pick_stop, vision.pick_done = threading.Event(), threading.Event()
     vision.picks, vision.auto = 0, True

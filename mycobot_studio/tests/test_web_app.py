@@ -53,6 +53,17 @@ def test_connect_jog_pose_and_pump(client):
     assert c.post("/api/cmd", json={"name": "__class__", "args": []}).status_code == 400
 
 
+def test_gripper_only_model_has_no_camera_and_uses_its_gripper(client):
+    c, ctx = client
+    assert c.post("/api/profile", json={"id": "mycobot320_m5"}).get_json()["has_camera"] is False
+    assert c.post("/api/connect", json={"port": "SIMULATED"}).get_json()["ok"]
+    assert c.post("/api/camera/start", json={}).status_code == 400
+    assert c.post("/api/vision/start", json={"mode": "color"}).status_code == 400
+    assert c.get("/api/status").get_json()["vision"]["supported"] is False
+    c.post("/api/cmd", json={"name": "gripper_close", "args": []})
+    assert ("set_gripper_state", (1, 100, 1)) in ctx.arm.mc.calls
+
+
 def test_run_block_program(client):
     c, ctx = client
     c.post("/api/connect", json={"port": "SIMULATED"})

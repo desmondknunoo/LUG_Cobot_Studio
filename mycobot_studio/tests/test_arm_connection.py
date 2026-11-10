@@ -45,6 +45,48 @@ def test_280_m5_pump_uses_pins_2_and_5_low_on():
     assert arm.mc.outputs == {2: 1, 5: 1}
 
 
+def test_profile_grippers_use_their_native_open_and_close_values():
+    arm320 = ArmConnection(lambda *a: None, get_profile("mycobot320_m5"))
+    arm320.connect(SIMULATED_PORT)
+    arm320.gripper_open()
+    arm320.gripper_close()
+    assert ("set_gripper_mode", (0,)) in arm320.mc.calls      # transparent mode, sent once
+    assert ("set_gripper_state", (0, 100, 1)) in arm320.mc.calls  # 320: 0 = open, adaptive gripper
+    assert ("set_gripper_state", (1, 100, 1)) in arm320.mc.calls  # 320: 1 = close
+    assert sum(c[0] == "set_gripper_mode" for c in arm320.mc.calls) == 1
+
+    ultra = ArmConnection(lambda *a: None, get_profile("ultraarm_p340"))
+    ultra.connect(SIMULATED_PORT)
+    ultra.gripper_open()
+    assert ultra.mc.calls[-1] == ("set_gripper_state", (100, 500))   # ultraArm: 100 = full open
+    ultra.gripper_close()
+    assert ultra.mc.calls[-1] == ("set_gripper_state", (0, 500))     # ultraArm: 0 = full close
+
+
+def test_grip_and_release_follow_the_profile_tool():
+    pump = ArmConnection(lambda *a: None)                      # 280 M5: pump
+    pump.connect(SIMULATED_PORT)
+    pump.grip()
+    assert pump.mc.outputs == {2: 0, 5: 0}
+    pump.release()
+    assert pump.mc.outputs == {2: 1, 5: 1}
+
+    gripper = ArmConnection(lambda *a: None, get_profile("mycobot320_m5"))
+    gripper.connect(SIMULATED_PORT)
+    gripper.call("grip")                                        # the same commands the GUI and blocks send
+    assert gripper.mc.calls[-1] == ("set_gripper_state", (1, 100, 1))
+    gripper.call("release")
+    assert gripper.mc.calls[-1] == ("set_gripper_state", (0, 100, 1))
+
+
+def test_tool_commands_need_a_connection():
+    arm = ArmConnection(lambda *a: None, get_profile("ultraarm_p340"))
+    with pytest.raises(RuntimeError, match="not connected"):
+        arm.call("grip")
+    with pytest.raises(RuntimeError, match="not connected"):
+        arm.call("gripper_open")
+
+
 def test_280_m5_six_value_lists_pass_through_unchanged():
     arm = ArmConnection(lambda *a: None)
     arm.connect(SIMULATED_PORT)
