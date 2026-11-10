@@ -7,11 +7,14 @@ whitelist of callable methods and the same in-position wait.
 import threading
 import time
 
-from mycobot_studio.robot.end_effectors import set_suction_pump
+from mycobot_studio.robot.end_effectors import set_gripper, set_suction_pump
 from mycobot_studio.robot.robot_profiles import DEFAULT_PROFILE_ID, get_profile, load_profiles
 from mycobot_studio.robot.simulated_arm import SimulatedArm
 
 SIMULATED_PORT = "SIMULATED"
+
+# Tool commands resolved from the profile (pump or gripper) instead of a driver method.
+TOOL_COMMANDS = {"pump_on", "pump_off", "grip", "release", "gripper_open", "gripper_close"}
 
 # The only driver methods the GUI and block programs may call.
 ALLOWED = {
@@ -63,6 +66,7 @@ class ArmConnection:
         self.lock = threading.RLock()
         self.log = log
         self.last_error = ""
+        self.gripper_configured = False
 
     # ------------------------------------------------------------ ports / model
     @staticmethod
@@ -101,6 +105,7 @@ class ArmConnection:
                 close_driver(mc)
                 raise RuntimeError(f"No reply from the {self.profile.name} on {port}")
             self.mc, self.port, self.baud = mc, port, baud
+            self.gripper_configured = False
             self.log(f"Connected to {self.profile.name} on {port} @ {baud}; angles {angles}")
             return angles
 
@@ -110,6 +115,7 @@ class ArmConnection:
                 return
             close_driver(self.mc)
             self.mc = None
+            self.gripper_configured = False
             self.log(f"Disconnected from {self.port}")
 
     # ------------------------------------------------------------ commands
@@ -132,6 +138,11 @@ class ArmConnection:
         return args
 
     def call(self, name, *args):
+        if name in TOOL_COMMANDS:
+            with self.lock:
+                if self.mc is None:
+                    raise RuntimeError("Robot is not connected")
+                return getattr(self, name)(*args)
         if name not in ALLOWED:
             raise AttributeError(f"'{name}' is not an allowed robot command")
         with self.lock:
@@ -156,6 +167,26 @@ class ArmConnection:
 
     def pump_off(self):
         set_suction_pump(self, False)
+
+    def gripper_open(self, speed=None):
+        set_gripper(self, True, speed)
+
+    def gripper_close(self, speed=None):
+        set_gripper(self, False, speed)
+
+    def grip(self):
+        """Close the active tool: pump on for pump models, gripper close otherwise."""
+        if self.profile.tool == "suction_pump":
+            self.pump_on()
+        else:
+            self.gripper_close()
+
+    def release(self):
+        """Open the active tool: pump off for pump models, gripper open otherwise."""
+        if self.profile.tool == "suction_pump":
+            self.pump_off()
+        else:
+            self.gripper_open()
 
     def wait_in_position(self, data, kind, timeout=12.0, stop_event=None, strict=False):
         """Block until the arm reports it reached `data` (kind 0 = angles, 1 = coords).

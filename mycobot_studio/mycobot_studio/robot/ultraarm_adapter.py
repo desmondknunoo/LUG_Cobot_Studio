@@ -66,5 +66,9 @@ class UltraArmAdapter:
     def set_gripper_state(self, flag, speed, *_):
         self._arm.set_gripper_state(int(flag), int(speed))
 
+    def set_gripper_value(self, value, speed, *_):
+        # ultraArm: 0 = full close, 100 = full open, so the raw value maps straight through.
+        self._arm.set_gripper_state(int(value), int(speed))
+
     def close(self):
         self._arm.close()

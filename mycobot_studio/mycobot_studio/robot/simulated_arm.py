@@ -107,13 +107,16 @@ class SimulatedArm:
         self._rec("set_color", r, g, b)
         self.color = (r, g, b)
 
-    def set_gripper_state(self, flag, speed, *_):
-        self._rec("set_gripper_state", flag, speed)
+    def set_gripper_state(self, flag, speed, *rest):
+        self._rec("set_gripper_state", flag, speed, *rest)
         self.gripper = 0 if int(flag) else 100
 
     def set_gripper_value(self, value, speed, *_):
         self._rec("set_gripper_value", value, speed)
         self.gripper = int(value)
+
+    def set_gripper_mode(self, mode):
+        self._rec("set_gripper_mode", mode)
 
     def get_gripper_value(self, *_):
         return self.gripper
