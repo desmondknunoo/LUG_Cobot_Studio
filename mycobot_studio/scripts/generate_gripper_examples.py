@@ -30,14 +30,16 @@ def num(n):
 
 def angles(joints, speed):
     """A 'move joints' block with six joint angles."""
-    return {"type": "mc_send_angles", "inputs": dict(
-        {f"J{i + 1}": num(v) for i, v in enumerate(joints)}, SPEED=num(speed))}
+    values = {f"J{i + 1}": num(v) for i, v in enumerate(joints)}
+    return {"type": "mc_send_angles", "fields": {"WAIT": "TRUE"},
+            "inputs": dict(values, SPEED=num(speed))}
 
 
-def coords(x, y, z, speed, mode="0"):
+def coords(x, y, z, speed, mode="1"):
     """A 'move to coordinates' block. Six values, trimmed to the model's axis count."""
-    return {"type": "mc_send_coords", "fields": {"MODE": mode}, "inputs": dict(
-        zip(("X", "Y", "Z", "RX", "RY", "RZ"), (x, y, z, 180, 0, 0)), SPEED=num(speed))}
+    values = dict(zip(("X", "Y", "Z", "RX", "RY", "RZ"), (x, y, z, 180, 0, 0)))
+    return {"type": "mc_send_coords", "fields": {"MODE": mode, "WAIT": "TRUE"},
+            "inputs": dict({k: num(v) for k, v in values.items()}, SPEED=num(speed))}
 
 
 def gripper(open_, speed):

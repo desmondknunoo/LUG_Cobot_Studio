@@ -31,6 +31,9 @@
        "DO": {
         "block": {
          "type": "mc_send_angles",
+         "fields": {
+          "WAIT": "TRUE"
+         },
          "inputs": {
           "J1": {
            "shadow": {
@@ -150,6 +153,9 @@
                  "next": {
                   "block": {
                    "type": "mc_send_angles",
+                   "fields": {
+                    "WAIT": "TRUE"
+                   },
                    "inputs": {
                     "J1": {
                      "shadow": {
@@ -224,6 +230,9 @@
                      "next": {
                       "block": {
                        "type": "mc_send_angles",
+                       "fields": {
+                        "WAIT": "TRUE"
+                       },
                        "inputs": {
                         "J1": {
                          "shadow": {

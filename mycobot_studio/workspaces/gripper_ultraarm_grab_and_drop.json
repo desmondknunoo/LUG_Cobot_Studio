@@ -74,15 +74,58 @@
               "block": {
                "type": "mc_send_coords",
                "fields": {
-                "MODE": "0"
+                "MODE": "1",
+                "WAIT": "TRUE"
                },
                "inputs": {
-                "X": 0,
-                "Y": 340,
-                "Z": 0,
-                "RX": 180,
-                "RY": 0,
-                "RZ": 0,
+                "X": {
+                 "shadow": {
+                  "type": "math_number",
+                  "fields": {
+                   "NUM": 0
+                  }
+                 }
+                },
+                "Y": {
+                 "shadow": {
+                  "type": "math_number",
+                  "fields": {
+                   "NUM": 340
+                  }
+                 }
+                },
+                "Z": {
+                 "shadow": {
+                  "type": "math_number",
+                  "fields": {
+                   "NUM": 0
+                  }
+                 }
+                },
+                "RX": {
+                 "shadow": {
+                  "type": "math_number",
+                  "fields": {
+                   "NUM": 180
+                  }
+                 }
+                },
+                "RY": {
+                 "shadow": {
+                  "type": "math_number",
+                  "fields": {
+                   "NUM": 0
+                  }
+                 }
+                },
+                "RZ": {
+                 "shadow": {
+                  "type": "math_number",
+                  "fields": {
+                   "NUM": 0
+                  }
+                 }
+                },
                 "SPEED": {
                  "shadow": {
                   "type": "math_number",
@@ -138,15 +181,58 @@
                       "block": {
                        "type": "mc_send_coords",
                        "fields": {
-                        "MODE": "0"
+                        "MODE": "1",
+                        "WAIT": "TRUE"
                        },
                        "inputs": {
-                        "X": -340,
-                        "Y": 0,
-                        "Z": 0,
-                        "RX": 180,
-                        "RY": 0,
-                        "RZ": 0,
+                        "X": {
+                         "shadow": {
+                          "type": "math_number",
+                          "fields": {
+                           "NUM": -340
+                          }
+                         }
+                        },
+                        "Y": {
+                         "shadow": {
+                          "type": "math_number",
+                          "fields": {
+                           "NUM": 0
+                          }
+                         }
+                        },
+                        "Z": {
+                         "shadow": {
+                          "type": "math_number",
+                          "fields": {
+                           "NUM": 0
+                          }
+                         }
+                        },
+                        "RX": {
+                         "shadow": {
+                          "type": "math_number",
+                          "fields": {
+                           "NUM": 180
+                          }
+                         }
+                        },
+                        "RY": {
+                         "shadow": {
+                          "type": "math_number",
+                          "fields": {
+                           "NUM": 0
+                          }
+                         }
+                        },
+                        "RZ": {
+                         "shadow": {
+                          "type": "math_number",
+                          "fields": {
+                           "NUM": 0
+                          }
+                         }
+                        },
                         "SPEED": {
                          "shadow": {
                           "type": "math_number",
