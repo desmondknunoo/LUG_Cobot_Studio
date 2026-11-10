@@ -21,9 +21,10 @@ param(
     [ValidateSet("circle", "square", "triangle", "rectangle")] [string] $Shape,   # flat cards; implies -Mode shape
     [ValidateSet("A", "B", "C", "D")] [string] $Bin,
     [string] $Port = "COM3",
-    [int] $IdleSeconds = 6
+    [int] $IdleSeconds = 6,
+    [ValidateRange(1, 65535)] [int] $StudioPort = 8765
 )
-$base = "http://127.0.0.1:8765/api"
+$base = "http://127.0.0.1:$StudioPort/api"
 function Post($path, $body) {
     Invoke-RestMethod -Method Post -Uri "$base/$path" -ContentType "application/json" -Body ($body | ConvertTo-Json)
 }

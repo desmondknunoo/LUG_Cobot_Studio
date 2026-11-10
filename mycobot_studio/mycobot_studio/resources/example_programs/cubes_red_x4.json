@@ -36,6 +36,7 @@
        "block": {
         "type": "vision_pick_all",
         "fields": {
+         "DROP_LOWER_MM": 55,
          "COLOUR": "red",
          "MODE": "color",
          "BIN": ""

@@ -92,6 +92,7 @@ class Vision:
         self.jpeg = None
         self.jpeg_lock = threading.Lock()
 
+        self.drop_lower_mm = None
         self.mode = None
         self.auto = False
         self.state = "idle"        # idle | calibrating | detecting | picking | error
@@ -304,7 +305,10 @@ class Vision:
             time.sleep(0.05)
 
     # ---------------------------------------------------------------- control
-    def start(self, mode, auto=True, dry_run=False, target=None, bin=None, detect_only=False):
+    def start(self, mode, auto=True, dry_run=False, target=None, bin=None, detect_only=False, drop_lower_mm=None):
+        if drop_lower_mm is not None and not 0 <= drop_lower_mm <= 55:
+            raise ValueError("Bin descent must be between 0 and 55 mm")
+        self.drop_lower_mm = drop_lower_mm
         self.dry_run = dry_run      # dry run: detect and park the pump above the object, never pick
         self.detect_only = detect_only   # camera only: report detections, never move the arm
         self.target = target or None   # colour mode: only this colour (red/green/blue/yellow/cyan); None = first found
@@ -342,9 +346,9 @@ class Vision:
         if was:
             self.log(f"Vision {was} stopped")
 
-    def pick_all(self, mode, target=None, bin=None, idle=6.0, max_picks=50, timeout=900.0, stop_event=None):
+    def pick_all(self, mode, target=None, bin=None, idle=6.0, max_picks=50, timeout=900.0, stop_event=None, *, drop_lower_mm=None):
         """Keep picking until nothing matching is seen for `idle` seconds. Returns how many were picked."""
-        self.start(mode, auto=True, target=target, bin=bin)
+        self.start(mode, auto=True, target=target, bin=bin, drop_lower_mm=drop_lower_mm)
         first = self.picks
         t0 = time.time()
         while time.time() - t0 < timeout:
@@ -653,7 +657,13 @@ class Vision:
                 still_there = seen is not None and math.dist((seen[0], seen[1]), (x, y)) < 25
                 if not still_there:
                     self._learn(uv, tx, ty, label)
-                    self._place(zone, mode)
+                    try:
+                        placed = self._place(zone)
+                    except Exception:
+                        self.auto = False
+                        raise
+                    if not placed:
+                        return
                     self.picks += 1
                     self.log(f"Pick #{self.picks} done" + (f" (after {attempt} retries)" if attempt else ""))
                     return
@@ -711,24 +721,41 @@ class Vision:
             time.sleep(2.0)
         time.sleep(1.0)   # let the camera deliver a fresh frame without the arm in it
 
-    def _place(self, zone, mode="color"):
+    def _place(self, zone):
         r, ev = self.robot, self.pick_stop
         g = self._geometry()
-        drop = list(g["drop_coords"][zone])
-        r.call("send_coords", drop, 40, 1)
-        r.wait_in_position(drop, 1, stop_event=ev)
-        if mode == "shape":
-            # Flat cards flutter when released from 20 cm up and can land back on a marker:
-            # lower them to just above the bin before letting go.
-            low = list(drop)
-            low[2] -= 55
-            r.call("send_coords", low, 30, 1)
-            r.wait_in_position(low, 1, stop_event=ev)
+        above_bin = list(g["drop_coords"][zone])
+        release = list(above_bin)
+        # Reuse the descent previously used for flat cards in the AiKit bins.
+        descent = self.drop_lower_mm
+        release[2] -= g.get("drop_lower_mm", 55) if descent is None else descent
+
+        for pose, speed in ((above_bin, 40), (release, 15)):
+            if ev.is_set():
+                return False
+            r.call("send_coords", pose, speed, 1)
+            if not r.wait_in_position(pose, 1, stop_event=ev, strict=True):
+                if ev.is_set():
+                    return False
+                raise RuntimeError("Could not confirm the bin position. Suction remains on.")
+
+        if ev.is_set():
+            return False
         r.pump_off()
-        time.sleep(0.5)
-        home = g["observe_pose"]
-        r.call("send_angles", home, 25)
-        r.wait_in_position(home, 0, stop_event=ev)
+        if ev.wait(0.5):
+            return True
+
+        # Clear the rim vertically before swinging back to the camera pose.
+        r.call("send_coords", above_bin, 20, 1)
+        if r.wait_in_position(above_bin, 1, stop_event=ev, strict=True) and not ev.is_set():
+            home = g["observe_pose"]
+            r.call("send_angles", home, 25)
+            r.wait_in_position(home, 0, stop_event=ev)
+        else:
+            self.auto = False
+            if not ev.is_set():
+                self.log("Object released, but the arm did not confirm clearance above the bin.")
+        return True
 
     def _detect_now(self, label, mode, near=None):
         """Run the detector once on the latest frame. Returns (x, y, u, v) of the object or None.

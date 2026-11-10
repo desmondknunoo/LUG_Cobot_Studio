@@ -136,11 +136,11 @@ class VisionProxy:
     def __init__(self, stop_event):
         self._stop = stop_event
 
-    def pick_all(self, mode="color", target=None, bin=None, idle=6):
+    def pick_all(self, mode="color", target=None, bin=None, idle=6, *, drop_lower_mm=None):
         """Pick every matching object until none is seen for `idle` seconds; returns the count."""
         if self._stop.is_set():
             raise Stopped()
-        n = vision.pick_all(mode, target, bin, idle=idle, stop_event=self._stop)
+        n = vision.pick_all(mode, target, bin, idle=idle, stop_event=self._stop, drop_lower_mm=drop_lower_mm)
         if self._stop.is_set():
             raise Stopped()
         return n

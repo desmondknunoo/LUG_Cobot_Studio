@@ -35,7 +35,7 @@ def program(banner, pick_block, bin_=""):
 
 
 def colour_block(colour, bin_=""):
-    return {"type": "vision_pick_all", "fields": {"COLOUR": colour, "MODE": "color", "BIN": bin_}}
+    return {"type": "vision_pick_all", "fields": {"COLOUR": colour, "MODE": "color", "BIN": bin_, "DROP_LOWER_MM": 55}}
 
 
 def shape_block(shape, bin_=""):
