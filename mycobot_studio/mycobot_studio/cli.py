@@ -115,7 +115,7 @@ def _self_test(args):
         checks.append(("connect simulated", get("/api/connect", {"port": "SIMULATED"})["ok"]))
         get("/api/cmd", {"name": "send_angles", "args": [[1, 2, 3, 4, 5, 6], 50]})
         checks.append(("move", get("/api/status")["robot"]["angles"][:2] == [1.0, 2.0]))
-        get("/api/run", {"code": "mc.pump_on()\nmc.sync_send_angles(HOME_POSE, 40)\nprint('selftest ok')"})
+        get("/api/run", {"code": "mc.grip()\nmc.release()\nmc.sync_send_angles(HOME_POSE, 40)\nprint('selftest ok')"})
         ctx.runner.wait(5)
         checks.append(("program", any("selftest ok" in e["msg"] for e in get("/api/log?since=0"))))
         checks.append(("examples", "cubes_red_x4" in get("/api/workspaces")))
