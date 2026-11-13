@@ -13,6 +13,32 @@ from mycobot_studio.robot.simulated_arm import SimulatedArm
 
 SIMULATED_PORT = "SIMULATED"
 
+# USB-serial chips on Elephant Robotics controllers: WCH CH340/CH9102 (M5Stack Basic), Silicon Labs
+# CP210x, FTDI. Used to spot the arm when Windows gives it a new COM number after a replug.
+ROBOT_USB_VIDS = {0x1A86, 0x10C4, 0x0403}
+
+# A port opened fine but the controller never answered: almost always power or the screen's mode.
+NO_REPLY_HINT = ("Check that the arm's power supply is on (USB alone only powers the screen) and that the "
+                 "controller screen is set to Transponder > USB UART.")
+
+
+def _replied(value):
+    """pymycobot returns -1 (or None) when the controller sends nothing back; a real reply is a list."""
+    return isinstance(value, list) and len(value) > 0
+
+
+def explain_port_error(port, err, available=()):
+    """Turn a pyserial open failure into something a student can act on."""
+    text = str(err)
+    if "Access is denied" in text or "PermissionError" in text or "Permission denied" in text or "busy" in text:
+        return (f"{port} is in use by another program (another Studio window, a Python script, "
+                f"a VS Code debug session or myStudio). Close it and connect again.")
+    if "FileNotFoundError" in text or "cannot find" in text or "No such file" in text:
+        others = ", ".join(p for p in available if p != port)
+        return (f"{port} does not exist. The arm may have moved to another COM port after a replug"
+                + (f"; ports found now: {others}." if others else "; no serial ports were found."))
+    return f"Could not open {port}: {text}"
+
 # Tool commands resolved from the profile (pump or gripper) instead of a driver method.
 TOOL_COMMANDS = {"pump_on", "pump_off", "grip", "release", "gripper_open", "gripper_close"}
 
@@ -45,6 +71,11 @@ def create_driver(profile, port, baud):
     return cls(port, int(baud))
 
 
+def _is_port_lost(err):
+    """pyserial errors that mean the device is gone, not that one reply was garbled."""
+    return type(err).__name__ in ("SerialException", "PortNotOpenError") or isinstance(err, (PermissionError, OSError))
+
+
 def close_driver(mc):
     try:
         if getattr(mc, "_serial_port", None) is not None:
@@ -72,10 +103,15 @@ class ArmConnection:
     @staticmethod
     def ports():
         import serial.tools.list_ports
-        found = [{"device": p.device, "desc": p.description}
+        found = [{"device": p.device, "desc": p.description, "robot": getattr(p, "vid", None) in ROBOT_USB_VIDS}
                  for p in serial.tools.list_ports.comports()]
-        found.append({"device": SIMULATED_PORT, "desc": "Simulated arm (no hardware)"})
+        found.append({"device": SIMULATED_PORT, "desc": "Simulated arm (no hardware)", "robot": False})
         return found
+
+    @classmethod
+    def robot_ports(cls):
+        """Serial ports whose USB chip matches an Elephant Robotics controller."""
+        return [p["device"] for p in cls.ports() if p.get("robot")]
 
     def set_profile(self, profile_id):
         """Switch robot model. Disconnects first: a port opened for one model is not reused for another."""
@@ -98,16 +134,45 @@ class ArmConnection:
         baud = int(baud or self.profile.default_baud)
         with self.lock:
             self.disconnect()
-            mc = self.driver_factory(self.profile, port, baud)
-            time.sleep(0.3 if port != SIMULATED_PORT else 0)
-            angles = mc.get_angles()
-            if not angles:
+            mc, port = self._open(port, baud)
+            angles = None
+            for attempt in range(3):            # the first read after opening the port is sometimes lost
+                time.sleep(0.3 if port != SIMULATED_PORT else 0)
+                angles = mc.get_angles()
+                if _replied(angles):
+                    break
+            if not _replied(angles):
                 close_driver(mc)
-                raise RuntimeError(f"No reply from the {self.profile.name} on {port}")
+                self.last_error = f"{port} opened but the {self.profile.name} did not answer. {NO_REPLY_HINT}"
+                raise RuntimeError(self.last_error)
+            self.last_error = ""
             self.mc, self.port, self.baud = mc, port, baud
             self.gripper_configured = False
             self.log(f"Connected to {self.profile.name} on {port} @ {baud}; angles {angles}")
             return angles
+
+    def _open(self, port, baud):
+        """Open `port`; if it vanished and exactly one robot-like USB port exists, use that one instead."""
+        try:
+            return self.driver_factory(self.profile, port, baud), port
+        except Exception as e:
+            if port == SIMULATED_PORT:
+                raise
+            try:
+                candidates = self.robot_ports()
+                available = [p["device"] for p in self.ports() if p["device"] != SIMULATED_PORT]
+            except Exception:
+                candidates, available = [], []
+            missing = port not in available
+            if missing and len(candidates) == 1:
+                new_port = candidates[0]
+                self.log(f"{port} is gone; the arm's USB chip is now on {new_port}, connecting there")
+                try:
+                    return self.driver_factory(self.profile, new_port, baud), new_port
+                except Exception as e2:
+                    e, port = e2, new_port
+            self.last_error = explain_port_error(port, e, available)
+            raise RuntimeError(self.last_error) from e
 
     def disconnect(self):
         with self.lock:
@@ -235,7 +300,16 @@ class ArmConnection:
             self.last_error = ""
             st["error"] = ""
         except Exception as e:
-            self.last_error = str(e)
+            if _is_port_lost(e):
+                # USB unplugged, cable moved or the controller restarted: the handle is dead, so drop it
+                # instead of reporting "connected" with no angles forever.
+                port = self.port
+                self.disconnect()
+                self.last_error = (f"Lost the connection on {port} (USB unplugged or the controller "
+                                   f"restarted). Connect again; the port number may have changed.")
+                st.update(connected=False, angles=None, coords=None)
+            else:
+                self.last_error = str(e)
             st["error"] = self.last_error
         finally:
             self.lock.release()

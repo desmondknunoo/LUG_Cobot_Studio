@@ -122,3 +122,87 @@ def test_model_switch_disconnects():
 
 def test_ports_list_offers_the_simulator():
     assert any(p["device"] == SIMULATED_PORT for p in ArmConnection.ports())
+
+
+# --- what a real myCobot 320 M5 session showed: silent controller, busy port, renumbered port, unplug ---
+
+class SilentArm(SimulatedArm):
+    """Port opens, but the controller sends nothing back: pymycobot then returns -1."""
+    def __init__(self, port, baud):
+        super().__init__(6, 6, port, baud)
+        self._serial_port = FakeSerial()
+
+    def get_angles(self):
+        return -1
+
+
+def test_silent_controller_is_not_reported_as_connected():
+    arm = ArmConnection(lambda *a: None, get_profile("mycobot320_m5"),
+                        driver_factory=lambda prof, port, baud: SilentArm(port, baud))
+    with pytest.raises(RuntimeError, match="did not answer.*Transponder"):
+        arm.connect("COM4")
+    assert not arm.connected
+    assert "Transponder" in arm.status()["error"]
+
+
+def test_first_lost_reply_is_retried():
+    class SlowStart(SimulatedArm):
+        reads = 0
+
+        def get_angles(self):
+            SlowStart.reads += 1
+            return -1 if SlowStart.reads == 1 else super().get_angles()
+    arm = ArmConnection(lambda *a: None, driver_factory=lambda prof, port, baud: SlowStart(6, 6, port, baud))
+    assert arm.connect("COM4") == [0.0] * 6
+
+
+def _refuse(message):
+    def factory(prof, port, baud):
+        raise Exception(message)
+    return factory
+
+
+def test_busy_port_says_another_program_holds_it(monkeypatch):
+    monkeypatch.setattr(ArmConnection, "ports", staticmethod(lambda: [{"device": "COM4", "robot": True}]))
+    arm = ArmConnection(lambda *a: None,
+                        driver_factory=_refuse("could not open port 'COM4': PermissionError(13, 'Access is denied.')"))
+    with pytest.raises(RuntimeError, match="in use by another program"):
+        arm.connect("COM4")
+
+
+def test_renumbered_port_falls_back_to_the_only_robot_port(monkeypatch):
+    monkeypatch.setattr(ArmConnection, "ports", staticmethod(lambda: [
+        {"device": "COM1", "robot": False}, {"device": "COM3", "robot": True}]))
+
+    def factory(prof, port, baud):
+        if port == "COM4":
+            raise Exception("could not open port 'COM4': FileNotFoundError(2, 'The system cannot find the file')")
+        return SimulatedArm(6, 6, port, baud)
+    arm = ArmConnection(lambda *a: None, driver_factory=factory)
+    arm.connect("COM4")
+    assert arm.port == "COM3"
+
+
+def test_missing_port_without_a_single_candidate_lists_what_exists(monkeypatch):
+    monkeypatch.setattr(ArmConnection, "ports", staticmethod(lambda: [
+        {"device": "COM1", "robot": False}, {"device": "COM5", "robot": True}, {"device": "COM6", "robot": True}]))
+    arm = ArmConnection(lambda *a: None,
+                        driver_factory=_refuse("could not open port 'COM4': FileNotFoundError(2, 'cannot find')"))
+    with pytest.raises(RuntimeError, match="does not exist.*COM5, COM6"):
+        arm.connect("COM4")
+
+
+def test_unplugged_arm_drops_the_connection():
+    class Unplugged(SimulatedArm):
+        alive = True
+
+        def get_angles(self):
+            if not Unplugged.alive:
+                raise PermissionError(13, "Access is denied.")
+            return super().get_angles()
+    arm = ArmConnection(lambda *a: None, driver_factory=lambda prof, port, baud: Unplugged(6, 6, port, baud))
+    arm.connect("COM4")
+    Unplugged.alive = False
+    st = arm.status()
+    assert not st["connected"] and not arm.connected
+    assert "Lost the connection on COM4" in st["error"]

@@ -203,7 +203,7 @@ class Vision:
             raise ValueError(f"unknown mode {mode!r}")
         last = self.last_detect
         if not last:
-            raise RuntimeError("Nothing detected yet: run a pick first, then jog the pump onto the cube")
+            raise RuntimeError("Nothing detected yet: run a pick first, then jog the tool (pump or gripper) onto the cube")
         coords = self.robot.read("get_coords", 5)
         if not coords:
             raise RuntimeError("Could not read the arm's coordinates")
@@ -699,12 +699,12 @@ class Vision:
         self.pick_thread.start()
 
     def _park_job(self, x, y, zone, label, mode, uv=None):
-        """Dry run: hover the pump 30 mm above the detected object so the offset can be checked and taught."""
+        """Dry run: hover the tool 30 mm above the detected object so the offset can be checked and taught."""
         r, m, ev = self.robot, self.cfg["modes"][mode], self.pick_stop
         try:
             g = self._geometry()
             grab, rpy, high = g["grab_pose"], g["tool_rpy"], g["approach_z"]
-            self.log(f"Dry run: parking above {label} at x={x:.1f} y={y:.1f}; jog the pump onto the cube, then Teach offset")
+            self.log(f"Dry run: parking above {label} at x={x:.1f} y={y:.1f}; jog the {'gripper' if getattr(getattr(r, 'profile', None), 'tool', '') == 'gripper' else 'pump'} onto the cube, then Teach offset")
             r.call("send_angles", grab, 25)
             r.wait_in_position(grab, 0, stop_event=ev)
             r.call("send_coords", [x, y, high] + rpy, 40, 1)
