@@ -7,15 +7,15 @@ Start Studio first (start.bat), then:
     .\examples\images\pick_images_http.ps1 -Bin A             # all into bin A
 
 Camera + voice only (no arm):
-    curl "http://127.0.0.1:8765/api/recognise?mode=image&timeout=15"       -> {"label": "shrimp"}
-    curl -X POST http://127.0.0.1:8765/api/say -H "Content-Type: application/json" -d "{\"text\":\"shrimp\",\"lang\":\"tw\"}"
+    curl "http://127.0.0.1:8770/api/recognise?mode=image&timeout=15"       -> {"label": "shrimp"}
+    curl -X POST http://127.0.0.1:8770/api/say -H "Content-Type: application/json" -d "{\"text\":\"shrimp\",\"lang\":\"tw\"}"
 #>
 param(
     [string] $Card,
     [ValidateSet("A", "B", "C", "D")] [string] $Bin,
     [string] $Port = "COM3"
 )
-$base = "http://127.0.0.1:8765/api"
+$base = "http://127.0.0.1:8770/api"
 function Post($path, $body) { Invoke-RestMethod -Method Post -Uri "$base/$path" -ContentType "application/json" -Body ($body | ConvertTo-Json) }
 Post "connect" @{ port = $Port } | Out-Null
 Post "cmd" @{ name = "sync_send_angles"; args = @(@(0.61, 45.87, -92.37, -41.3, 2.02, 9.58), 40) } | Out-Null

@@ -21,7 +21,7 @@ mc, vision, HOME_POSE, args = connect(
 print("pick every YELLOW cube (put 4 on the board), then stop")
 mc.sync_send_angles(HOME_POSE, 40)                 # observe pose: arm out of the camera's view
 
-n = vision.pick_all('color', 'yellow', args.bin)   # keeps going until nothing matching is seen for 6 s
+n = vision.pick_all('color', 'yellow', args.bin, drop_lower_mm=55)  # lower into the bin before release
 print(f"picked {n} object(s)")
 
 vision.stop()

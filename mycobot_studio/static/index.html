@@ -65,7 +65,7 @@
     <h3>Credits</h3>
     <p class="about-dev"><b>Desmond Kwame Nunoo</b><br>Emerging Technologies Centre Coordinator</p>
     <p>Lancaster University Ghana</p>
-    <p class="about-small">Credits: pymycobot, AiKit sample programs, Google Blockly, OpenCV and Flask. Speech by Piper, Meta MMS (Twi) and GhanaNLP Khaya.</p>
+    <p class="about-small">Credits: pymycobot, AiKit sample programs, Google Blockly, OpenCV and Flask. Speech by Piper, Nano-twi, Stable Twi TTS, Meta MMS and GhanaNLP Khaya.</p>
     <form method="dialog"><button class="primary" autofocus>Close</button></form>
   </div>
 </dialog>
@@ -145,7 +145,7 @@
       <div class="row">
         <select id="visMode"><option value="color">colour</option><option value="shape">shape</option><option value="yolov5">YOLOv5</option><option value="qr">QR / ArUco id</option><option value="image">picture card</option></select>
         <select id="visBin" title="Where to drop: the zone the detector assigns, or a fixed bin"><option value="">bin: auto</option><option value="A">bin A</option><option value="B">bin B</option><option value="C">bin C</option><option value="D">bin D</option></select>
-        <button id="visOnce" class="primary">Pick once</button>
+        <button id="visOnce" class="primary" title="Lower into the bin before releasing the object">Pick once</button>
         <button id="visStart">Auto pick</button>
         <button id="visDry" title="Detect and park the pump 3 cm above the object without picking">Dry run</button>
         <button id="visStop">Stop</button>
@@ -163,6 +163,10 @@
         <label>pick z</label><input id="pickZ" type="number" step="0.5">
         <button id="saveVisCfg">Save</button>
         <button id="teachOffset" title="After a missed pick: jog the pump tip onto the cube, then press this">Teach offset from pump</button>
+      </div>
+      <div class="row small">
+        <label title="Height the pump lowers to inside the bins before letting go (all bins, all modes). Empty = lower a fixed distance instead.">release z</label><input id="releaseZ" type="number" step="0.5" placeholder="not taught">
+        <button id="teachRelease" title="With a cube on the pump, jog it down into a bin until the cube is just above the floor, then press this">Teach release height</button>
       </div>
       <div class="row small">
         <label>learn card</label><input id="cardName" placeholder="name, e.g. alarm clock" style="width:150px">
@@ -190,6 +194,7 @@
       <div class="row">
         <label>language</label>
         <select id="spLang"></select>
+        <label for="spTwiVoice">Twi voice</label><select id="spTwiVoice"></select>
         <label><input id="spAnnounce" type="checkbox" checked> announce picks</label>
         <label><input id="spEnabled" type="checkbox" checked> enabled</label>
       </div>
@@ -202,7 +207,7 @@
         <button id="spSave">Save</button>
         <span id="spKeyState" class="mono"></span>
       </div>
-      <p class="hint">English (Piper) and Twi (Meta's MMS Akan voice, non-commercial licence) are spoken offline. English phrases such as "red cube" are turned into Twi with the word list <code>twi_phrases</code> in speech.json; Twi typed into the box is spoken as written. Ewe, Ga, Dagbani, Hausa use GhanaNLP's Khaya API (free key from translation.ghananlp.org, needs internet); with a key saved, Twi uses GhanaNLP's translator too.</p>
+      <p class="hint">Choose an offline Twi voice and type a phrase to try it. The offline voices use the local word list for announcements such as “red cube”. Khaya uses the GhanaNLP API and requires a key and internet access.</p>
     </details>
 
     <details>
@@ -218,8 +223,8 @@
   </aside>
 </main>
 <div id="toast"></div>
-<script src="blocks.js"></script>
-<script src="app.js?v=studio-theme"></script>
+<script src="blocks.js?v=bin-descent"></script>
+<script src="app.js?v=twi-voices"></script>
 <script src="speech_chat.js"></script>
 <script>
   document.getElementById("aboutBtn").addEventListener("click", () => document.getElementById("aboutDlg").showModal());

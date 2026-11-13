@@ -192,8 +192,8 @@ class ArmConnection:
         """Block until the arm reports it reached `data` (kind 0 = angles, 1 = coords).
 
         This firmware rarely answers 1 to is_in_position for coordinates, so once the arm has
-        had a moment to start, "not moving any more" also counts as arrived - unless `strict`,
-        which trusts only is_in_position (use it where a premature return would be harmful).
+        had a moment to start, "not moving any more" also counts as arrived in non-strict mode.
+        Strict Cartesian moves can also be confirmed by a stopped arm reporting XYZ within 3 mm.
         """
         start = time.time()
         end = start + timeout
@@ -204,9 +204,16 @@ class ArmConnection:
                 if self.call("is_in_position", data, kind) == 1:
                     time.sleep(0.1)
                     return True
-                if not strict and time.time() - start > 1.0 and self.call("is_moving") == 0:
-                    time.sleep(0.2)
-                    return True
+                if time.time() - start > 1.0 and (not strict or kind == 1):
+                    if self.call("is_moving") == 0:
+                        if not strict:
+                            time.sleep(0.2)
+                            return True
+                        coords = self.read("get_coords", retries=1)
+                        if coords and len(coords) >= 3:
+                            distance_squared = sum((actual - target) ** 2 for actual, target in zip(coords[:3], data[:3]))
+                            if distance_squared <= 9:
+                                return True
             except Exception as e:
                 self.log(f"is_in_position failed: {e}")
                 return False

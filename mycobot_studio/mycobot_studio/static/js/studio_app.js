@@ -233,11 +233,20 @@ function showModeCfg() {
   const m = visCfg?.modes[$("#visMode").value];
   if (!m) return;
   $("#camX").value = m.camera_x; $("#camY").value = m.camera_y; $("#pickZ").value = m.pick_z;
+  $("#releaseZ").value = visCfg.release_z ?? "";
 }
+$("#teachRelease").onclick = async () => {
+  if (!confirm("Is the pump holding a cube just above the floor of a bin? Its current height becomes the release height for all bins.")) return;
+  const r = await api("vision/teach_release", {}).catch(() => null);
+  if (!r) return;
+  await loadVisCfg();
+  toast(`Release height taught: z = ${r.release_z} mm`, false);
+};
 $("#visMode").onchange = showModeCfg;
 $("#saveVisCfg").onclick = async () => {
   const mode = $("#visMode").value;
-  const body = { modes: { [mode]: { camera_x: +$("#camX").value, camera_y: +$("#camY").value, pick_z: +$("#pickZ").value, check_z: +$("#pickZ").value + (mode === "color" ? 3 : 0) } } };
+  const body = { modes: { [mode]: { camera_x: +$("#camX").value, camera_y: +$("#camY").value, pick_z: +$("#pickZ").value, check_z: +$("#pickZ").value + (mode === "color" ? 3 : 0) } },
+                 release_z: $("#releaseZ").value === "" ? null : +$("#releaseZ").value };
   visCfg = await api("vision/config", body);
   toast("Vision settings saved", false);
 };
@@ -258,16 +267,27 @@ async function loadSpeech() {
   if (!s) return;
   $("#spLang").innerHTML = Object.entries(s.languages).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
   $("#spLang").value = s.language;
+  $("#spTwiVoice").replaceChildren(...Object.entries(s.twi_voices).map(([id, label]) => {
+    const available = s.twi_voice_available[id] !== false;
+    const option = new Option(available ? label : label + " — setup required", id);
+    option.disabled = !available && id !== s.twi_engine;
+    return option;
+  }));
+  $("#spTwiVoice").value = s.twi_engine;
   $("#spAnnounce").checked = !!s.announce_picks;
   $("#spEnabled").checked = !!s.enabled;
   $("#spKeyState").textContent = s.ghananlp_key_set ? "key saved" : "no key";
 }
 async function saveSpeech(extra = {}) {
-  const body = { language: $("#spLang").value, announce_picks: $("#spAnnounce").checked, enabled: $("#spEnabled").checked, ...extra };
+  const body = { language: $("#spLang").value, twi_engine: $("#spTwiVoice").value, announce_picks: $("#spAnnounce").checked, enabled: $("#spEnabled").checked, ...extra };
   await api("speech", body);
   await loadSpeech();
 }
 $("#spLang").onchange = () => saveSpeech();
+$("#spTwiVoice").onchange = () => {
+  $("#spLang").value = "tw";
+  return saveSpeech();
+};
 $("#spAnnounce").onchange = () => saveSpeech();
 $("#spEnabled").onchange = () => saveSpeech();
 $("#spSave").onclick = async () => { const key = $("#spKey").value.trim(); await saveSpeech(key ? { ghananlp_key: key } : {}); $("#spKey").value = ""; toast("Speech settings saved", false); };

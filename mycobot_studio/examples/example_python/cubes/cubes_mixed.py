@@ -21,7 +21,7 @@ mc, vision, HOME_POSE, args = connect(
 print("mixed cubes, colour recognition: each colour goes to its own bin")
 mc.sync_send_angles(HOME_POSE, 40)                 # observe pose: arm out of the camera's view
 
-n = vision.pick_all('color', None, args.bin)   # keeps going until nothing matching is seen for 6 s
+n = vision.pick_all('color', None, args.bin, drop_lower_mm=55)  # lower into the bin before release
 print(f"picked {n} object(s)")
 
 vision.stop()

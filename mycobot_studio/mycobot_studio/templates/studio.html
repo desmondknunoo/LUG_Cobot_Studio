@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ app_name }}</title>
-<link rel="icon" href="{{ url_for('static', filename='img/studio_icon.png') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/studio.css') }}">
+<title>LUG Cobot Studio</title>
+<link rel="icon" href="{{ url_for('static', filename='brand/lug_shield.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/studio.css') }}?v=lug">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/speech_chat.css') }}">
 <script src="{{ url_for('static', filename='vendor/blockly/blockly.min.js') }}"></script>
 <script src="{{ url_for('static', filename='vendor/blockly/python_compressed.js') }}"></script>
 </head>
 <body>
 <header>
+<<<<<<< HEAD
   <div class="brand"><span class="brand-name"><span class="eyebrow">Lancaster University Ghana</span><strong>LUG Cobot Studio</strong></span></div>
   <div class="conn">
     <select id="model" title="Robot model: sets the driver, baud rate, joints, limits and tools" disabled><option value="">Loading robot models…</option></select>
@@ -20,6 +21,11 @@
     <select id="baud"></select>
     <button id="connect" class="primary">Connect</button>
     <span id="connState" class="badge">○ not connected</span>
+=======
+  <div class="brand">
+    <img src="{{ url_for('static', filename='brand/lug_logo.jpg') }}" alt="Lancaster University Ghana" class="brand-logo">
+    <span class="brand-name"><span class="eyebrow">Lancaster University Ghana</span><strong>LUG Cobot Studio</strong></span>
+>>>>>>> c3ddac684bf275871499d14d0512cd62dd38c48f
   </div>
   <div class="runbar">
     <span id="runState" class="badge">idle</span>
@@ -29,7 +35,21 @@
     <button id="aboutBtn" title="About this app and credits">About</button>
   </div>
 </header>
+<section class="conn" aria-label="Robot connection">
+  <span class="eyebrow">Robot connection</span>
+  <label class="conn-field">Model
+    <select id="model" title="Robot model: sets the driver, baud rate, joints, limits, tools and AiKit poses" disabled><option value="">Loading robot models…</option></select>
+  </label>
+  <div class="conn-port">
+    <label class="conn-field">Serial port <select id="port"><option value="">Select a port</option></select></label>
+    <button id="refreshPorts" aria-label="Rescan serial ports" title="Rescan serial ports">⟳</button>
+  </div>
+  <label class="conn-field">Baud rate <select id="baud"></select></label>
+  <button id="connect" class="primary">Connect</button>
+  <span id="connState" class="badge">○ not connected</span>
+</section>
 <dialog id="aboutDlg" class="about" aria-labelledby="aboutTitle">
+<<<<<<< HEAD
   <h2 id="aboutTitle">LUG Cobot <b>Studio</b></h2>
   <p class="about-desc">Lancaster University Ghana's robot programming studio.</p>
   <dl>
@@ -41,11 +61,31 @@
   <p>Lancaster University Ghana</p>
   <p class="about-small">Credits: pymycobot, AiKit sample programs, Google Blockly, OpenCV and Flask. Speech by Piper, Meta MMS (Twi) and GhanaNLP Khaya.</p>
   <form method="dialog"><button class="primary" autofocus>Close</button></form>
+=======
+  <div class="about-hero">
+    <img src="{{ url_for('static', filename='brand/lug_logo.jpg') }}" alt="Lancaster University Ghana" class="about-logo">
+    <img src="{{ url_for('static', filename='brand/cobot-arm.svg') }}" alt="" class="about-arm">
+    <h2 id="aboutTitle">LUG Cobot Studio</h2>
+    <p class="about-desc">Block programming, jog control and AiKit vision.</p>
+  </div>
+  <div class="about-details">
+    <dl>
+      <dt>Version</dt><dd>{{ version }}</dd>
+      <dt><label for="aboutModel">Robot model</label></dt><dd><select id="aboutModel" disabled><option value="">Loading robot models…</option></select></dd>
+    </dl>
+    <h3>Credits</h3>
+    <p class="about-dev"><b>Desmond Kwame Nunoo</b><br>Emerging Technologies Centre Coordinator</p>
+    <p>Lancaster University Ghana</p>
+    <p class="about-small">Credits: pymycobot, AiKit sample programs, Google Blockly, OpenCV and Flask. Speech by Piper, Nano-twi, Stable Twi TTS, Meta MMS and GhanaNLP Khaya.</p>
+    <form method="dialog"><button class="primary" autofocus>Close</button></form>
+  </div>
+>>>>>>> c3ddac684bf275871499d14d0512cd62dd38c48f
 </dialog>
 <div id="modelNote" class="modelnote" hidden></div>
 
 <main>
-  <section id="workspace">
+  <section id="workspace" aria-labelledby="workspaceTitle">
+    <div class="workspace-heading"><h2 id="workspaceTitle">Program workspace</h2></div>
     <div class="wsbar">
       <input id="wsName" placeholder="program name">
       <button id="saveWs">Save</button>
@@ -60,7 +100,8 @@
     <div id="blocklyDiv"></div>
   </section>
 
-  <aside id="panel">
+  <aside id="panel" aria-labelledby="panelTitle">
+    <h2 id="panelTitle">Robot controls</h2>
     <details open>
       <summary>Jog</summary>
       <div class="row"><label>speed <b id="jogSpeedVal">50</b></label><input id="jogSpeed" type="range" min="1" max="100" value="50"></div>
@@ -87,7 +128,7 @@
       <div class="row">
         <select id="visMode"><option value="color">colour</option><option value="shape">shape</option><option value="yolov5">YOLOv5</option><option value="qr">QR / ArUco id</option><option value="image">picture card</option></select>
         <select id="visBin" title="Where to drop: the zone the detector assigns, or a fixed bin"><option value="">bin: auto</option><option value="A">bin A</option><option value="B">bin B</option><option value="C">bin C</option><option value="D">bin D</option></select>
-        <button id="visOnce" class="primary">Pick once</button>
+        <button id="visOnce" class="primary" title="Lower into the bin before releasing the object">Pick once</button>
         <button id="visStart">Auto pick</button>
         <button id="visDry" title="Detect and park the pump 3 cm above the object without picking">Dry run</button>
         <button id="visStop">Stop</button>
@@ -105,6 +146,10 @@
         <label>pick z</label><input id="pickZ" type="number" step="0.5">
         <button id="saveVisCfg">Save</button>
         <button id="teachOffset" title="After a missed pick: jog the pump tip onto the cube, then press this">Teach offset from pump</button>
+      </div>
+      <div class="row small">
+        <label title="Height the pump lowers to inside the bins before letting go (all bins, all modes). Empty = lower a fixed distance instead.">release z</label><input id="releaseZ" type="number" step="0.5" placeholder="not taught">
+        <button id="teachRelease" title="With a cube on the pump, jog it down into a bin until the cube is just above the floor, then press this">Teach release height</button>
       </div>
       <p class="hint">Needs the AiKit board with its two ArUco markers in view. If a pick lands off-centre, jog the pump tip onto the cube and press <b>Teach offset from pump</b>; the offsets are corrected and saved for this mode and robot model.</p>
       <p class="hint warn" id="aikitNote" hidden></p>
@@ -126,6 +171,7 @@
       <div class="row">
         <label>language</label>
         <select id="spLang"></select>
+        <label for="spTwiVoice">Twi voice</label><select id="spTwiVoice"></select>
         <label><input id="spAnnounce" type="checkbox" checked> announce picks</label>
         <label><input id="spEnabled" type="checkbox" checked> enabled</label>
       </div>
@@ -138,7 +184,7 @@
         <button id="spSave">Save</button>
         <span id="spKeyState" class="mono"></span>
       </div>
-      <p class="hint">English (Piper) and Twi (Meta's MMS Akan voice, non-commercial licence) are spoken offline. English phrases such as "red cube" are turned into Twi with the word list <code>twi_phrases</code> in speech.json; Twi typed into the box is spoken as written. Ewe, Ga, Dagbani, Hausa use GhanaNLP's Khaya API (free key from translation.ghananlp.org, needs internet); with a key saved, Twi uses GhanaNLP's translator too.</p>
+      <p class="hint">Choose an offline Twi voice and type a phrase to try it. The offline voices use the local word list for announcements such as “red cube”. Khaya uses the GhanaNLP API and requires a key and internet access.</p>
     </details>
 
     <details>
@@ -154,8 +200,8 @@
   </aside>
 </main>
 <div id="toast"></div>
-<script src="{{ url_for('static', filename='js/studio_blocks.js') }}"></script>
-<script src="{{ url_for('static', filename='js/studio_app.js') }}?v=robot-models"></script>
+<script src="{{ url_for('static', filename='js/studio_blocks.js') }}?v=bin-descent"></script>
+<script src="{{ url_for('static', filename='js/studio_app.js') }}?v=twi-voices"></script>
 <script src="{{ url_for('static', filename='js/speech_chat.js') }}"></script>
 <script>
   document.getElementById("aboutBtn").addEventListener("click", () => document.getElementById("aboutDlg").showModal());

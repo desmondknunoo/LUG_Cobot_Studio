@@ -26,24 +26,18 @@ For optional YOLOv5 and speech assets, see the [app README](mycobot_studio/READM
 ## 1. Install
 
 1. Clone this repository or download and extract its source ZIP.
-2. Install **Python 3.13** from python.org. Tick "Add python.exe to PATH" during setup.
-3. Open PowerShell in the `mycobot_studio` folder and install the packages:
-
-   ```bash
-   py -3.13 -m pip install -r requirements.txt
-   ```
-
-4. Plug in each arm by USB. If it does not appear as a COM port in Device Manager, install the CH9102 or CH340 USB serial driver from Elephant Robotics or the chip maker.
+2. Install **Python 3.11** from python.org or run `winget install --id Python.Python.3.11 --exact`.
+3. Plug in each arm by USB. If it does not appear as a COM port in Device Manager, install the CH9102 or CH340 USB serial driver from Elephant Robotics or the chip maker.
 
 Only one program can use an arm's COM port and the camera at a time. Close myStudio, AiKit_UI and any other copy of Studio first.
 
 ## 2. Start Studio
 
-```bash
-py -3.13 server.py
+```powershell
+.\start.bat
 ```
 
-Your browser opens at http://127.0.0.1:8765. If Studio is already running, a second start just opens the browser and exits.
+Run this from the `mycobot_studio` folder. The first launch installs dependencies in a project-local virtual environment. The browser opens at http://127.0.0.1:8770. A second launch reopens the running LUG instance. If another app occupies the port, use `.\start.bat --port 8771`.
 
 In the top bar:
 
@@ -120,7 +114,7 @@ Open them from the **saved programs** dropdown. They are grouped as:
 The same examples exist as HTTP and stand-alone Python under `examples/`. Close Studio before running a Python example, because it needs the COM port and the camera. Pass the arm and port as options:
 
 ```bash
-py -3.13 examples/example_python/cubes/cubes_mixed.py --model mycobot320_m5 --port COM4
+.\.venv-lug\Scripts\python.exe examples/example_python/cubes/cubes_mixed.py --model mycobot320_m5 --port COM4
 ```
 
 `--list-models` prints every model id, and `--port SIMULATED` does a dry run without an arm.
@@ -130,7 +124,7 @@ py -3.13 examples/example_python/cubes/cubes_mixed.py --model mycobot320_m5 --po
 The Speech panel sets the language and whether each pick is announced before it happens.
 
 - **English**: Piper, offline.
-- **Twi**: Meta MMS-TTS Akan, offline. Its licence (CC BY-NC 4.0) allows non-commercial use only.
+- **Twi**: Choose Nano-twi, Stable Twi, Meta MMS or GhanaNLP Khaya under **Speech → Twi voice**. See the [speech setup](mycobot_studio/docs/USER_GUIDE.md) for offline voices.
 - **Other Ghanaian languages**: GhanaNLP Khaya, online. Paste your API key in the Speech panel.
 
 ## 8. Teach new picture cards
@@ -143,7 +137,7 @@ How recognition works is explained step by step in `examples/images/how_recognit
 
 | Problem | Fix |
 |---|---|
-| `py` not found, or `No module named flask` | Install Python 3.13 and run step 1.3 again. Use `py -3.13`, not plain `python`. |
+| `py` not found, or Python 3.11 is unavailable | Install Python 3.11 with the Windows Python launcher and run `start.bat` again. |
 | COM port "Access denied" / PermissionError | Another program has the port open. Close it and reconnect. |
 | "Camera could not be opened" | Another program or a second Studio has the camera. Close it and click **Camera** again. |
 | Arm picks in the wrong place | Check both ArUco markers are visible and not moved, then use **Dry run** and **Teach offset from pump**. |

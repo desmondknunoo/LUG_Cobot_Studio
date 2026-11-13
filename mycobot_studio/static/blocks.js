@@ -64,12 +64,13 @@
       args0: [{ type: "field_dropdown", name: "COLOUR", options: [["red", "red"], ["green", "green"], ["blue", "blue"], ["yellow", "yellow"], ["cyan", "cyan"]] },
               { type: "field_dropdown", name: "BIN", options: [["by colour", ""], ["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"]] }],
       previousStatement: null, nextStatement: null, colour: C.vision, tooltip: "Colour mode, but only this colour counts; other cubes are ignored" },
-    { type: "vision_pick_all", message0: "AiKit: pick all %1 cubes by %2 into bin %3",
+    { type: "vision_pick_all", message0: "AiKit: pick all %1 cubes by %2 into bin %3 · lower %4 mm before release",
       args0: [{ type: "field_dropdown", name: "COLOUR", options: [["any", ""], ["red", "red"], ["green", "green"], ["blue", "blue"], ["yellow", "yellow"], ["cyan", "cyan"]] },
               { type: "field_dropdown", name: "MODE", options: [["colour", "color"], ["shape", "shape"]] },
-              { type: "field_dropdown", name: "BIN", options: [["by colour / shape", ""], ["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"]] }],
+              { type: "field_dropdown", name: "BIN", options: [["by colour / shape", ""], ["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"]] },
+              { type: "field_number", name: "DROP_LOWER_MM", value: 55, min: 0, max: 55, precision: 1 }],
       previousStatement: null, nextStatement: null, colour: C.vision,
-      tooltip: "Keeps picking until no matching cube has been seen for 6 seconds. Shape mode ignores the colour filter." },
+      tooltip: "Keeps picking until no matching cube has been seen for 6 seconds. Shape mode ignores the colour filter. Before letting go the arm lowers into the bin: to the release height taught in the AiKit vision panel, or by this many mm when none is taught." },
     { type: "vision_start", message0: "AiKit: start auto picking by %1", args0: [{ type: "field_dropdown", name: "MODE", options: MODES }],
       previousStatement: null, nextStatement: null, colour: C.vision },
     { type: "vision_pick_all_shape", message0: "AiKit: pick all %1 cards by shape into bin %2",
@@ -167,7 +168,7 @@
   G.forBlock["vision_pick_all"] = (b) => {
     const mode = b.getFieldValue("MODE");
     const colour = mode === "color" ? b.getFieldValue("COLOUR") : "";
-    return `vision.pick_all('${mode}', ${pyStr(colour)}, ${pyStr(b.getFieldValue("BIN"))})\n`;
+    return `vision.pick_all('${mode}', ${pyStr(colour)}, ${pyStr(b.getFieldValue("BIN"))}, drop_lower_mm=${b.getFieldValue("DROP_LOWER_MM")})\n`;
   };
   G.forBlock["vision_start"] = (b) => `vision.start('${b.getFieldValue("MODE")}')\n`;
   G.forBlock["vision_pick_all_shape"] = (b) => `vision.pick_all('shape', ${pyStr(b.getFieldValue("SHAPE"))}, ${pyStr(b.getFieldValue("BIN"))})\n`;

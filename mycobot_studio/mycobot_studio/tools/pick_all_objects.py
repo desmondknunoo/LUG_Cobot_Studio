@@ -41,6 +41,8 @@ def build_parser():
     ap.add_argument("--shape", choices=["circle", "square", "triangle", "rectangle"], default=None,
                     help="shape mode only (flat cards): pick just this shape; implies --mode shape")
     ap.add_argument("--bin", choices=["A", "B", "C", "D"], default=None, help="drop everything in this bin")
+    ap.add_argument("--drop-lower-mm", type=int, choices=range(56), metavar="0–55",
+                    help="millimetres to lower into the bin before release (default: robot profile)")
     ap.add_argument("--max", type=int, default=50, help="stop after this many picks")
     ap.add_argument("--idle", type=float, default=6.0, help="seconds without an object before stopping")
     return ap
@@ -71,7 +73,8 @@ def main(argv=None):
     vision.open_camera()
     try:
         robot.call("sync_send_angles", profile.observe_pose, 40)     # observe pose: arm out of the camera's view
-        n = vision.pick_all(args.mode, target=target, bin=args.bin, idle=args.idle, max_picks=args.max)
+        n = vision.pick_all(args.mode, target=target, bin=args.bin, idle=args.idle, max_picks=args.max,
+                            drop_lower_mm=args.drop_lower_mm)
         log(f"finished: {n} object(s) picked")
     finally:
         vision.stop()

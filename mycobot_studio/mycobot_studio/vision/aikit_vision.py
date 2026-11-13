@@ -22,6 +22,8 @@ import traceback
 import cv2
 import numpy as np
 
+from mycobot_studio.research_log import csv_path_for, research_settings, timestamp, write_attempt
+
 from mycobot_studio.app_paths import PICTURE_CARDS_DIR, find_asset
 from mycobot_studio.robot.robot_profiles import MYCOBOT280_M5_AIKIT
 
@@ -86,6 +88,7 @@ class Vision:
         self.jpeg = None
         self.jpeg_lock = threading.Lock()
 
+        self.drop_lower_mm = None
         self.mode = None
         self.auto = False
         self.state = "idle"        # idle | calibrating | detecting | picking | error
@@ -126,11 +129,14 @@ class Vision:
     # ---------------------------------------------------------------- config
     def _load_config(self):
         cfg = json.loads(json.dumps(DEFAULT_CONFIG))
+        cfg["research"] = research_settings({})
         try:
             with open(self.config_path, encoding="utf-8") as f:
                 saved = json.load(f)
             cfg["camera_index"] = saved.get("camera_index", cfg["camera_index"])
+            cfg["release_z"] = saved.get("release_z")   # taught soft-drop height in the bins (tool Z, mm); None = not taught
             cfg["calib"] = [p for p in saved.get("calib", []) if all(k in p for k in ("u", "v", "X", "Y"))]
+            cfg["research"] = research_settings(saved)
             for m in MODES:
                 cfg["modes"][m].update(saved.get("modes", {}).get(m, {}))
             if "qr" not in saved.get("modes", {}) and "color" in saved.get("modes", {}):
@@ -144,8 +150,16 @@ class Vision:
     def save_config(self, new_cfg):
         if "camera_index" in new_cfg:
             self.cfg["camera_index"] = int(new_cfg["camera_index"])
+        if "release_z" in new_cfg:   # None / "" clears it: drops fall back to lowering drop_lower_mm
+            z = new_cfg["release_z"]
+            self.cfg["release_z"] = None if z in (None, "") else self._check_release_z(float(z))
         if "calib" in new_cfg:   # replace the learned camera->arm points (empty list clears them)
             self.cfg["calib"] = [p for p in new_cfg["calib"] if all(k in p for k in ("u", "v", "X", "Y"))][-40:]
+            self._fit = None
+        if "research" in new_cfg:   # research-mode switches and labels (see research_log.py)
+            merged = dict(self.cfg.get("research") or {})
+            merged.update(new_cfg["research"] or {})
+            self.cfg["research"] = research_settings({"research": merged})
             self._fit = None
         for m, vals in new_cfg.get("modes", {}).items():
             if m in MODES:
@@ -177,6 +191,35 @@ class Vision:
         self.log(f"Taught {mode} offset: x {dx:+.1f} y {dy:+.1f} z {dz:+.1f} mm -> "
                  f"camera_x={m['camera_x']} camera_y={m['camera_y']} pick_z={m['pick_z']}")
         return {"dx": round(dx, 1), "dy": round(dy, 1), "dz": round(dz, 1), "mode": m}
+
+    # ---------------------------------------------------------------- soft drop into the bins
+    def _check_release_z(self, z):
+        """A release height must be below every bin's approach point (it is where the arm lowers TO)."""
+        top = min(c[2] for c in self._geometry()["drop_coords"])
+        if not 0 < z < top:
+            raise ValueError(f"Release height {z:.1f} mm is outside 0..{top:.1f} mm (it must be below the bin approach height)")
+        return round(z, 1)
+
+    def teach_release(self):
+        """Use the pump's current height as the soft-drop height for every bin.
+
+        Workflow: with a cube on the pump, jog it down into a bin until the cube is just above the
+        floor (a few mm), then call this. Every pick then lowers to this height before releasing."""
+        coords = self.robot.read("get_coords", 5)
+        if not coords:
+            raise RuntimeError("Could not read the arm's coordinates")
+        self.cfg["release_z"] = self._check_release_z(float(coords[2]))
+        self.save_config({})
+        self.log(f"Taught release height: z={self.cfg['release_z']} mm (all bins)")
+        return {"release_z": self.cfg["release_z"]}
+
+    def _release_z(self, above_z):
+        """Where to let go: the taught height, else `drop_lower_mm` (block / script / profile) below the approach."""
+        taught = self.cfg.get("release_z")
+        if taught is not None:
+            return min(float(taught), above_z)
+        descent = self.drop_lower_mm if self.drop_lower_mm is not None else self._geometry().get("drop_lower_mm", 55)
+        return above_z - float(descent)
 
     # ---------------------------------------------------------------- camera
     @property
@@ -307,8 +350,15 @@ class Vision:
             time.sleep(0.05)
 
     # ---------------------------------------------------------------- control
+<<<<<<< HEAD
     def start(self, mode, auto=True, dry_run=False, target=None, bin=None, detect_only=False):
         self._require_camera()
+=======
+    def start(self, mode, auto=True, dry_run=False, target=None, bin=None, detect_only=False, drop_lower_mm=None):
+        if drop_lower_mm is not None and not 0 <= drop_lower_mm <= 55:
+            raise ValueError("Bin descent must be between 0 and 55 mm")
+        self.drop_lower_mm = drop_lower_mm
+>>>>>>> c3ddac684bf275871499d14d0512cd62dd38c48f
         self.dry_run = dry_run      # dry run: detect and park the pump above the object, never pick
         self.detect_only = detect_only   # camera only: report detections, never move the arm
         self.target = target or None   # colour mode: only this colour (red/green/blue/yellow/cyan); None = first found
@@ -346,9 +396,9 @@ class Vision:
         if was:
             self.log(f"Vision {was} stopped")
 
-    def pick_all(self, mode, target=None, bin=None, idle=6.0, max_picks=50, timeout=900.0, stop_event=None):
+    def pick_all(self, mode, target=None, bin=None, idle=6.0, max_picks=50, timeout=900.0, stop_event=None, *, drop_lower_mm=None):
         """Keep picking until nothing matching is seen for `idle` seconds. Returns how many were picked."""
-        self.start(mode, auto=True, target=target, bin=bin)
+        self.start(mode, auto=True, target=target, bin=bin, drop_lower_mm=drop_lower_mm)
         first = self.picks
         t0 = time.time()
         while time.time() - t0 < timeout:
@@ -653,32 +703,55 @@ class Vision:
 
     def _pick_job(self, x, y, zone, label, mode, uv=(0.0, 0.0)):
         ev = self.pick_stop
+        rs = research_settings(self.cfg)
+        offsets = self.RETRY_OFFSETS[:rs["max_attempts"]] if rs["enabled"] else self.RETRY_OFFSETS
+        if rs["enabled"]:
+            self._research_obj = getattr(self, "_research_obj", 0) + 1
         try:
             self.log(f"Picking {label} at x={x:.1f} y={y:.1f} -> zone {ZONE_NAMES[zone]}")
             self._announce(label, mode)
-            for attempt, (dx, dy) in enumerate(self.RETRY_OFFSETS):
+            for attempt, (dx, dy) in enumerate(offsets):
                 if ev.is_set():
                     return
                 tx, ty = x + dx, y + dy
+                row = {"mode": mode, "label": label, "attempt_idx": attempt, "detected_u": uv[0], "detected_v": uv[1],
+                       "target_x": tx, "target_y": ty, "offset_dx": dx, "offset_dy": dy, "bin": ZONE_NAMES[zone],
+                       "fit_active": self._affine() is not None, "n_calib_points": len(self.cfg.get("calib", [])),
+                       "t_start": timestamp()}
                 self._grasp(tx, ty, mode, zone)
                 if ev.is_set():
+                    self._research_row(rs, row, "stopped")
                     return
                 seen = self._detect_now(label, mode, near=(x, y))
                 # 25 mm: cards/cubes can sit 40 mm apart, so a neighbour must not count as "still there"
-                still_there = seen is not None and math.dist((seen[0], seen[1]), (x, y)) < 25
+                dist = math.dist((seen[0], seen[1]), (x, y)) if seen is not None else None
+                still_there = dist is not None and dist < 25
+                row.update(check_seen=seen is not None, check_dist_mm=dist)
                 if not still_there:
+                    self._research_row(rs, row, "picked")
                     self._learn(uv, tx, ty, label)
-                    self._place(zone, mode)
+                    try:
+                        placed = self._place(zone)
+                    except Exception:
+                        self.auto = False
+                        raise
+                    if not placed:
+                        return
                     self.picks += 1
                     self.log(f"Pick #{self.picks} done" + (f" (after {attempt} retries)" if attempt else ""))
                     return
+<<<<<<< HEAD
                 self.robot.release()
+=======
+                self._research_row(rs, row, "gave_up" if attempt == len(offsets) - 1 else "missed")
+                self.robot.pump_off()
+>>>>>>> c3ddac684bf275871499d14d0512cd62dd38c48f
                 self.log(f"Grab missed at x={tx:.1f} y={ty:.1f}; object still at x={seen[0]:.1f} y={seen[1]:.1f}, retrying")
                 x, y, uv = seen[0], seen[1], (seen[2], seen[3])
             # Without this the object is detected again straight away and the whole retry list restarts,
             # over and over until pick_all()'s timeout. Remember the spot and move on to the others.
             self.skip_spots.append((x, y, label))
-            self.log(f"Gave up on {label} at x={x:.1f} y={y:.1f} after {len(self.RETRY_OFFSETS)} tries; "
+            self.log(f"Gave up on {label} at x={x:.1f} y={y:.1f} after {len(offsets)} tries; "
                      f"skipping it for the rest of this run (check the offsets with Dry run)")
             observe = self._geometry()["observe_pose"]
             self.robot.call("send_angles", observe, 25)
@@ -726,9 +799,15 @@ class Vision:
             time.sleep(2.0)
         time.sleep(1.0)   # let the camera deliver a fresh frame without the arm in it
 
-    def _place(self, zone, mode="color"):
+    def _place(self, zone):
+        """Soft drop: go above the bin, lower slowly to the release height, let go, lift straight out.
+
+        Returns False only when stopped before the release. The waits are the tolerant kind (arrived,
+        or stopped moving): this firmware seldom confirms coordinate moves, and holding the object
+        over the bin forever is worse than letting go a little high, which is logged instead."""
         r, ev = self.robot, self.pick_stop
         g = self._geometry()
+<<<<<<< HEAD
         DROP_COORDS, HOME_POSE = g["drop_coords"], g["observe_pose"]
         r.call("send_coords", DROP_COORDS[zone], 40, 1)
         r.wait_in_position(DROP_COORDS[zone], 1, stop_event=ev)
@@ -743,6 +822,37 @@ class Vision:
         time.sleep(0.5)
         r.call("send_angles", HOME_POSE, 25)
         r.wait_in_position(HOME_POSE, 0, stop_event=ev)
+=======
+        above_bin = list(g["drop_coords"][zone])
+        release = list(above_bin)
+        release[2] = self._release_z(above_bin[2])
+
+        if ev.is_set():
+            return False
+        r.call("send_coords", above_bin, 40, 1)
+        r.wait_in_position(above_bin, 1, stop_event=ev)
+        if ev.is_set():
+            return False
+        r.call("send_coords", release, 15, 1)            # slow: the object must not swing on the way down
+        r.wait_in_position(release, 1, timeout=10.0, stop_event=ev)
+        if ev.is_set():
+            return False
+        now = r.read("get_coords", 3)
+        if now and now[2] - release[2] > 15:
+            self.log(f"Arm stopped at z={now[2]:.1f}, {now[2] - release[2]:.0f} mm above the release height "
+                     f"{release[2]:.1f}; releasing there (check the release height in the vision panel)")
+        r.pump_off()
+        time.sleep(0.8)                                  # let the vacuum vent so the object settles before the lift
+
+        # Lift straight out of the bin before swinging back, so the rim is not clipped.
+        r.call("send_coords", above_bin, 25, 1)
+        r.wait_in_position(above_bin, 1, stop_event=ev)
+        if not ev.is_set():
+            home = g["observe_pose"]
+            r.call("send_angles", home, 25)
+            r.wait_in_position(home, 0, stop_event=ev)
+        return True
+>>>>>>> c3ddac684bf275871499d14d0512cd62dd38c48f
 
     def _detect_now(self, label, mode, near=None):
         """Run the detector once on the latest frame. Returns (x, y, u, v) of the object or None.
@@ -785,8 +895,26 @@ class Vision:
         return rx, ry, u, v
 
     # ---------------------------------------------------------------- learned camera -> arm mapping
+    def _research_row(self, rs, row, result):
+        """Append one pick attempt to the research CSV when research mode is on. Never breaks a pick."""
+        if not rs["enabled"]:
+            return
+        try:
+            row = dict(row, result=result, t_end=timestamp(), run_id=rs["run_id"], condition=rs["condition"],
+                       layout_id=rs["layout_id"], object_idx=getattr(self, "_research_obj", 0))
+            write_attempt(csv_path_for(rs, getattr(self, "config_path", ".")), row)
+        except Exception as e:
+            self.log(f"Research log: could not write the CSV row ({e})")
+
+    def _learning_on(self):
+        """False only when research mode is on with learning switched off (the ablation conditions)."""
+        rs = research_settings(self.cfg)
+        return not rs["enabled"] or rs["learning"]
+
     def _learn(self, uv, X, Y, label):
         """Store a confirmed (camera mm, arm mm) pair; with 3+ points the mapping is fitted from them."""
+        if not self._learning_on():
+            return
         u, v = uv
         if abs(u) + abs(v) == 0:
             return
@@ -799,6 +927,8 @@ class Vision:
 
     def _affine(self):
         """Least-squares fit X = a*u + b*v + c, Y = d*u + e*v + f from the learned points, or None."""
+        if not self._learning_on():
+            return None
         if getattr(self, "_fit", None) is not None:
             return self._fit or None
         pts = self.cfg.get("calib", [])
