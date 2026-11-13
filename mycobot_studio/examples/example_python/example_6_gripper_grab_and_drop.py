@@ -15,7 +15,7 @@ Stop Studio first (it holds the serial port), then:
 """
 from studio import connect, sleep
 
-mc, vision, HOME_POSE, args = connect(__doc__, camera=False, taught_on="mycobot320_m5")
+mc, vision, HOME_POSE, args = connect(__doc__, camera=False, taught_on=("mycobot320_m5", "mycobot320_m5_camera"))
 
 # ---- the four taught poses (J1..J6 in degrees) - change these for your table
 PICK = [-80, 100, -100, 15, -80, 0]

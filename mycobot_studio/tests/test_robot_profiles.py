@@ -5,7 +5,7 @@ import pytest
 from mycobot_studio.robot.robot_profiles import (DEFAULT_PROFILE_ID, MYCOBOT280_M5_AIKIT, get_profile,
                                                  load_profiles)
 
-REQUIRED = ["mycobot280_m5", "mycobot320_m5", "mecharm270_m5", "mypalletizer260_m5"]
+REQUIRED = ["mycobot280_m5", "mycobot320_m5", "mycobot320_m5_camera", "mecharm270_m5", "mypalletizer260_m5"]
 
 
 def test_default_is_280_m5():
@@ -42,6 +42,18 @@ def test_gripper_only_profiles_do_not_offer_camera_or_pump():
         assert not p.supports_pump
         assert not p.has_camera
         assert p.tool == "gripper"
+
+
+def test_320_with_camera_has_the_camera_and_the_320_gripper():
+    cam, plain = get_profile("mycobot320_m5_camera"), get_profile("mycobot320_m5")
+    assert cam.has_camera and not plain.has_camera
+    assert cam.driver == plain.driver == "MyCobot320"
+    assert cam.end_effectors == plain.end_effectors
+    assert cam.end_effectors["gripper"] is not plain.end_effectors["gripper"]   # overrides stay separate
+    assert (cam.angle_min, cam.angle_max) == (plain.angle_min, plain.angle_max)
+    assert (cam.coord_min, cam.coord_max) == (plain.coord_min, plain.coord_max)
+    assert cam.tool == "gripper" and not cam.supports_pump
+    assert cam.aikit is None and not cam.verified    # picking waits for poses taught on a real arm
 
 
 def test_pump_profiles_use_the_pump_as_their_tool():

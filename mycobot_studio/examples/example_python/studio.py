@@ -201,8 +201,9 @@ def connect(description=__doc__, extra=None, camera=True, taught_on=None):
     """Parse the common options, pick the robot model, connect the arm (and camera).
 
     Returns (mc, vision, HOME_POSE, args). `vision` is None when the camera is not opened.
-    `taught_on` names the model whose joint angles / coordinates the script carries, so running it
-    on another model asks for confirmation first (or pass --yes).
+    `taught_on` names the model (or a list of models sharing the same arm) whose joint angles /
+    coordinates the script carries, so running it on another model asks for confirmation first
+    (or pass --yes).
     The connection is closed automatically when the script exits (also on Ctrl-C).
     """
     args = parse_args(description, extra)
@@ -220,8 +221,9 @@ def connect(description=__doc__, extra=None, camera=True, taught_on=None):
     if needs_camera and profile.aikit is None:
         sys.exit(f"The {profile.name} has no AiKit pick poses yet, so camera picking is not available on it.\n"
                  f"Teach them in Studio (profiles/{profile.id}.json) or choose a model marked 'AiKit picking ready'.")
-    if taught_on and profile.id != taught_on and not args.yes:
-        taught = profiles[taught_on].name if taught_on in profiles else taught_on
+    taught_ids = [taught_on] if isinstance(taught_on, str) else list(taught_on or [])
+    if taught_ids and profile.id not in taught_ids and not args.yes:
+        taught = profiles[taught_ids[0]].name if taught_ids[0] in profiles else taught_ids[0]
         print(f"WARNING: the joint angles / coordinates in this script were taught on a {taught}.\n"
               f"On a {profile.name} they point somewhere else and may hit the table. Re-teach them first.")
         if not sys.stdin.isatty():

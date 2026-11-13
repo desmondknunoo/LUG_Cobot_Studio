@@ -64,6 +64,17 @@ def test_gripper_only_model_has_no_camera_and_uses_its_gripper(client):
     assert ("set_gripper_state", (1, 100, 1)) in ctx.arm.mc.calls
 
 
+def test_320_with_camera_offers_vision_and_grips_with_its_gripper(client):
+    c, ctx = client
+    p = c.post("/api/profile", json={"id": "mycobot320_m5_camera"}).get_json()
+    assert p["has_camera"] is True and p["tool"] == "gripper" and p["supports_aikit_picking"] is False
+    assert ctx.vision.config_path.endswith("mycobot320_m5_camera.json")
+    assert c.post("/api/connect", json={"port": "SIMULATED"}).get_json()["ok"]
+    assert c.get("/api/status").get_json()["vision"]["supported"] is True
+    c.post("/api/cmd", json={"name": "gripper_close", "args": []})
+    assert ("set_gripper_state", (1, 100, 1)) in ctx.arm.mc.calls
+
+
 def test_run_block_program(client):
     c, ctx = client
     c.post("/api/connect", json={"port": "SIMULATED"})

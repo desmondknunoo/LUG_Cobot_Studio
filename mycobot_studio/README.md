@@ -9,6 +9,7 @@ It was built for the **myCobot 280 M5** and now drives other models through sele
 | myCobot 280 M5 (default) | `mycobot280_m5` | `MyCobot280` | USB, 115200 | verified, AiKit picking calibrated |
 | myCobot 280 Pi / Jetson Nano | `mycobot280_pi` | `MyCobot280` | `/dev/ttyAMA0`, 1000000 | not yet verified |
 | myCobot 320 M5 | `mycobot320_m5` | `MyCobot320` | USB, 115200 | gripper only, no camera, not yet verified |
+| myCobot 320 M5 + camera | `mycobot320_m5_camera` | `MyCobot320` | USB, 115200 | gripper and USB camera, not yet verified |
 | mechArm 270 M5 | `mecharm270_m5` | `MechArm270` | USB, 115200 | not yet verified |
 | myPalletizer 260 M5 | `mypalletizer260_m5` | `MyPalletizer260` | USB, 115200 | not yet verified |
 | myArm 300 Pi | `myarm300_pi` | `MyArm` | `/dev/ttyAMA0`, 115200 | not yet verified |
@@ -17,6 +18,8 @@ It was built for the **myCobot 280 M5** and now drives other models through sele
 Pick the model in the dropdown at the top left of the GUI, or start with `--model <id>`. Joint limits come from pymycobot 3.6.8.
 
 The **myCobot 320 M5** and the **ultraArm P340** are gripper-only arms without a camera. Their profiles follow the sample programs that came with them, so the *gripper open* / *gripper close* blocks and buttons use each arm's own values (320: `set_gripper_state(0, 100, 1)` opens and `(1, 100, 1)` closes; ultraArm: `set_gripper_state(100, 500)` opens and `(0, 500)` closes). Studio hides their suction-pump controls, the AiKit vision panel and the vision toolbox category, and the camera and vision endpoints answer with a clear message. Both are marked **not yet verified**: the profiles were written from the supplied programs, not from Studio running on the hardware.
+
+A **myCobot 320 M5 with a camera** has its own model, **myCobot 320 M5 + camera** (`mycobot320_m5_camera`). It uses the same gripper values and shows the AiKit vision panel and vision blocks. The camera, detection, *recognise* and QR reading work at once; camera picking needs the 320's AiKit poses taught first.
 
 Only the 280 M5 has AiKit pick poses; on the other camera-equipped models vision detects and recognises objects but does not pick until you add poses, as [docs/ROBOT_PROFILES.md](docs/ROBOT_PROFILES.md) explains.
 

@@ -47,7 +47,7 @@ Your browser opens at http://127.0.0.1:8765. If Studio is already running, a sec
 
 In the top bar:
 
-1. Choose the arm model: **myCobot 320 M5** or **ultraArm P340**.
+1. Choose the arm model: **myCobot 320 M5**, **myCobot 320 M5 + camera** (if a USB camera is fitted) or **ultraArm P340**.
 2. Choose its COM port and the baud rate (115200 for both).
 3. Click **Connect**. The ultraArm homes itself on connect, so keep the space around it clear.
 
@@ -94,7 +94,7 @@ Only the 280 M5 ships with AiKit pick positions. For the 320 or the ultraArm, te
    - **grab**: above the middle of the board, the start of every pick.
    - **carry**: lifted, used while moving to a bin. The nozzle must stay away from the arm's body.
    - **drop positions** above bins D, C, A and B, in that order.
-3. Put them in an `aikit` section of the profile file from step 4 (`mycobot320_m5.json` or `ultraarm_p340.json`). The field list and an example are in `mycobot_studio/docs/ROBOT_PROFILES.md`. Restart Studio.
+3. Put them in an `aikit` section of a profile file in the same folder as step 4: `mycobot320_m5_camera.json` for a 320 with a camera, or `ultraarm_p340.json`. Select **myCobot 320 M5 + camera** in the dropdown, not the plain 320, which hides the camera. The field list and an example are in `mycobot_studio/docs/ROBOT_PROFILES.md`. Restart Studio.
 4. Make sure both ArUco markers on the board are in the camera view. Studio calibrates on them by itself when vision starts and logs "Camera calibrated".
 5. Put one cube on the board and click **Dry run**. The arm moves above the cube without picking.
 6. If the nozzle is off target, hold the nozzle over the cube and click **Teach offset from pump**.

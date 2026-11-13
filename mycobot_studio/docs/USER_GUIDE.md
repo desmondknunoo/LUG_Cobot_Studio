@@ -62,6 +62,14 @@ The myCobot 320 M5 and the ultraArm P340 have a gripper but neither a suction pu
 
 Both models still show the "not yet verified" banner: their profiles were written from the sample programs that came with the arms, not from Studio running on the hardware.
 
+### myCobot 320 M5 with a camera
+
+If a USB camera is fitted over the work area, choose **myCobot 320 M5 + camera** in the dropdown instead. It drives the same gripper with the same values, and it keeps the **AiKit vision** panel and the vision toolbox category:
+
+- Pick the camera in the vision panel's camera list. Live view, detection, *recognise* and QR reading work straight away.
+- The *vision pick* blocks and **Pick** buttons grip with the gripper (*tool grip*), but only once AiKit poses are taught for this arm. Until then a pick logs where it saw the object and the arm does not move. [ROBOT_PROFILES.md](ROBOT_PROFILES.md) shows how to teach the poses.
+- Its camera offsets are saved separately from the 280 M5's, in `vision/mycobot320_m5_camera.json`.
+
 ## Vision assets and calibration
 
 YOLOv5 needs `yolov5s.onnx` and `coco.names`. Studio looks in your user folder's `models/`, in `mycobot_studio/resources/yolo/`, and in `Desktop\AiKit_280M5_SAMPLES\scripts` or `Desktop\AI_KIT_UI\libraries\yolov5File`.

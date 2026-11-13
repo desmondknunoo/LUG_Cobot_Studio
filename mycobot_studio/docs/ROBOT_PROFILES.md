@@ -47,6 +47,7 @@ The *gripper open* / *gripper close* blocks and the GUI buttons always use these
 - **The myPalletizer's `send_coords`** takes no linear/angular mode; Studio drops that argument.
 - **The ultraArm** uses a G-code API (`set_angles`, `get_angles_info`, `go_zero`). `UltraArmAdapter` maps the common calls onto it and homes the arm on connect.
 - **Gripper-only models.** The myCobot 320 M5 and the ultraArm P340 have no suction pump and no camera. Their profiles carry only a `gripper`, `has_camera` is false, and Studio hides the pump buttons, the AiKit vision panel and the vision toolbox category. The camera and vision endpoints then answer with a clear message instead of failing on a missing device.
+- **myCobot 320 M5 with a camera.** Choose **myCobot 320 M5 + camera** (`mycobot320_m5_camera`) when a USB camera is fitted over the work area. It drives the same electric gripper as the plain 320 (the *tool grip* / *tool release* blocks close and open it) and shows the AiKit vision panel. The camera, detection, *recognise* and QR reading work straight away. Picking from the camera needs AiKit poses taught for this arm (see below); until then a vision pick logs where it saw the object and leaves the arm still. Its camera offsets are kept in their own `vision/mycobot320_m5_camera.json`.
 - **Commands a model does not have** answer "not supported by the <model>" instead of crashing.
 
 ## Adding or overriding a profile without changing code
@@ -77,6 +78,8 @@ Give a model a camera it does not have (or take one away):
 `verified` only means "Studio has been run on this arm's hardware". Leave it false until you have actually driven the model.
 
 ## Teaching AiKit poses for another model
+
+For the myCobot 320 M5 with a camera, save the JSON below as `profiles/mycobot320_m5_camera.json` and replace each placeholder with angles and coordinates read from your own arm. `tool_rpy` is the gripper pointing straight down, and `approach_z` must clear the objects with the open gripper.
 
 Only the 280 M5 ships with AiKit geometry. For another arm, jog it to each position, read the angles or coordinates from the jog panel, and add an `aikit` section to its profile JSON. Start from the 280 M5 structure:
 

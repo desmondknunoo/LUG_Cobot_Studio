@@ -40,6 +40,12 @@ M5_PUMP = {"type": "basic_output", "pins": [2, 5], "active_low": True,
            "label": "AiKit suction pump on base pins G2 + G5 (LOW = on)"}
 
 
+# Electric gripper of the myCobot 320 M5, from the supplied COM4 gripper program.
+MYCOBOT320_GRIPPER = {"type": "adaptive", "mode": 0, "gripper_type": 1,
+                      "open": 0, "close": 1, "speed": 100, "value_control": False,
+                      "label": "Electric gripper (0 = open, 1 = close)"}
+
+
 @dataclass
 class RobotProfile:
     id: str
@@ -157,11 +163,21 @@ def _builtin_profiles():
             angle_min=[-168, -135, -145, -148, -168, -180], angle_max=[168, 135, 145, 148, 168, 180],
             coord_min=[-350, -350, -41, -180, -180, -180], coord_max=[350, 350, 523.9, 180, 180, 180],
             poses={"zero": [0, 0, 0, 0, 0, 0], "observe": [0, 0, 0, 0, 0, 0]},
-            end_effectors={"gripper": {"type": "adaptive", "mode": 0, "gripper_type": 1,
-                                         "open": 0, "close": 1, "speed": 100, "value_control": False,
-                                         "label": "Electric gripper (0 = open, 1 = close)"}},
+            end_effectors={"gripper": copy.deepcopy(MYCOBOT320_GRIPPER)},
             has_camera=False,
             notes="Configured from the supplied COM4 gripper program. No suction pump or camera is fitted.",
+        ),
+        RobotProfile(
+            id="mycobot320_m5_camera", name="myCobot 320 M5 + camera", driver="MyCobot320",
+            default_baud=115200, baud_options=[115200],
+            angle_min=[-168, -135, -145, -148, -168, -180], angle_max=[168, 135, 145, 148, 168, 180],
+            coord_min=[-350, -350, -41, -180, -180, -180], coord_max=[350, 350, 523.9, 180, 180, 180],
+            poses={"zero": [0, 0, 0, 0, 0, 0], "observe": [0, 0, 0, 0, 0, 0]},
+            end_effectors={"gripper": copy.deepcopy(MYCOBOT320_GRIPPER)},
+            has_camera=True,
+            notes="The myCobot 320 M5 with its electric gripper and a USB camera. The camera, detection, "
+                  "recognise() and QR reading work; picking needs AiKit poses taught for this arm "
+                  "(see docs/ROBOT_PROFILES.md).",
         ),
         RobotProfile(
             id="mecharm270_m5", name="mechArm 270 M5", driver="MechArm270",

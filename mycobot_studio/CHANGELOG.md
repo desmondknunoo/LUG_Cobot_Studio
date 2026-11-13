@@ -5,6 +5,7 @@ All notable changes to myCobot Studio. Versions follow [semantic versioning](htt
 ## [Unreleased]
 
 ### Added
+- **myCobot 320 M5 + camera** (`mycobot320_m5_camera`): a new robot model for a 320 M5 with its electric gripper and a USB camera. It uses the same gripper values as the plain 320, keeps the AiKit vision panel and vision blocks, and has its own camera calibration file. Detection, *recognise* and QR reading work; camera picking grips with the gripper once AiKit poses are taught for the arm. The Python gripper example accepts both 320 models.
 - **Gripper-only robot models: the myCobot 320 M5 and the ultraArm P340.** Both arms have a gripper but no suction pump and no camera, and both are driven from the sample programs that came with them:
   - Robot profiles now carry `has_camera` (false for the 320 and the ultraArm) and `default_tool` (which tool the *tool grip* / *tool release* blocks drive: the pump where there is one, otherwise the gripper).
   - Every profile's gripper entry carries the arm's own open/close values, its default speed and, where needed, the gripper mode and type. The *gripper open* / *gripper close* blocks and the GUI buttons use them, so the same program runs on every model: the 320 opens with `set_gripper_state(0, 100, 1)` and closes with `(1, 100, 1)`, the ultraArm opens with `set_gripper_state(100, 500)` and closes with `(0, 500)`.
