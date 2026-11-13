@@ -788,6 +788,8 @@ class Vision:
         r, m, ev = self.robot, self.cfg["modes"][mode], self.pick_stop
         g = self._geometry()
         GRAB, RPY, APPROACH_Z = g["grab_pose"], list(g["tool_rpy"]), g.get("approach_z", 170.6)
+        if getattr(getattr(r, "profile", None), "tool", "") == "gripper":
+            r.release()                 # open the gripper before going down over the object
         r.call("send_angles", GRAB, 25)
         r.wait_in_position(GRAB, 0, stop_event=ev)
         r.call("send_coords", [x, y, APPROACH_Z] + RPY, 40, 1)
