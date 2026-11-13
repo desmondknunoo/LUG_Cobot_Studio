@@ -12,20 +12,9 @@
 </head>
 <body>
 <header>
-<<<<<<< HEAD
-  <div class="brand"><span class="brand-name"><span class="eyebrow">Lancaster University Ghana</span><strong>LUG Cobot Studio</strong></span></div>
-  <div class="conn">
-    <select id="model" title="Robot model: sets the driver, baud rate, joints, limits and tools" disabled><option value="">Loading robot models…</option></select>
-    <select id="port"></select>
-    <button id="refreshPorts" title="Rescan serial ports">⟳</button>
-    <select id="baud"></select>
-    <button id="connect" class="primary">Connect</button>
-    <span id="connState" class="badge">○ not connected</span>
-=======
   <div class="brand">
     <img src="{{ url_for('static', filename='brand/lug_logo.jpg') }}" alt="Lancaster University Ghana" class="brand-logo">
     <span class="brand-name"><span class="eyebrow">Lancaster University Ghana</span><strong>LUG Cobot Studio</strong></span>
->>>>>>> c3ddac684bf275871499d14d0512cd62dd38c48f
   </div>
   <div class="runbar">
     <span id="runState" class="badge">idle</span>
@@ -49,19 +38,6 @@
   <span id="connState" class="badge">○ not connected</span>
 </section>
 <dialog id="aboutDlg" class="about" aria-labelledby="aboutTitle">
-<<<<<<< HEAD
-  <h2 id="aboutTitle">LUG Cobot <b>Studio</b></h2>
-  <p class="about-desc">Lancaster University Ghana's robot programming studio.</p>
-  <dl>
-    <dt>Version</dt><dd>{{ version }}</dd>
-    <dt><label for="aboutModel">Robot model</label></dt><dd><select id="aboutModel" disabled><option value="">Loading robot models…</option></select></dd>
-  </dl>
-  <h3>Credits</h3>
-  <p class="about-dev"><b>Desmond Kwame Nunoo</b><br>Emerging Technologies Centre Coordinator</p>
-  <p>Lancaster University Ghana</p>
-  <p class="about-small">Credits: pymycobot, AiKit sample programs, Google Blockly, OpenCV and Flask. Speech by Piper, Meta MMS (Twi) and GhanaNLP Khaya.</p>
-  <form method="dialog"><button class="primary" autofocus>Close</button></form>
-=======
   <div class="about-hero">
     <img src="{{ url_for('static', filename='brand/lug_logo.jpg') }}" alt="Lancaster University Ghana" class="about-logo">
     <img src="{{ url_for('static', filename='brand/cobot-arm.svg') }}" alt="" class="about-arm">
@@ -79,7 +55,6 @@
     <p class="about-small">Credits: pymycobot, AiKit sample programs, Google Blockly, OpenCV and Flask. Speech by Piper, Nano-twi, Stable Twi TTS, Meta MMS and GhanaNLP Khaya.</p>
     <form method="dialog"><button class="primary" autofocus>Close</button></form>
   </div>
->>>>>>> c3ddac684bf275871499d14d0512cd62dd38c48f
 </dialog>
 <div id="modelNote" class="modelnote" hidden></div>
 

@@ -350,15 +350,11 @@ class Vision:
             time.sleep(0.05)
 
     # ---------------------------------------------------------------- control
-<<<<<<< HEAD
-    def start(self, mode, auto=True, dry_run=False, target=None, bin=None, detect_only=False):
-        self._require_camera()
-=======
     def start(self, mode, auto=True, dry_run=False, target=None, bin=None, detect_only=False, drop_lower_mm=None):
         if drop_lower_mm is not None and not 0 <= drop_lower_mm <= 55:
             raise ValueError("Bin descent must be between 0 and 55 mm")
+        self._require_camera()
         self.drop_lower_mm = drop_lower_mm
->>>>>>> c3ddac684bf275871499d14d0512cd62dd38c48f
         self.dry_run = dry_run      # dry run: detect and park the pump above the object, never pick
         self.detect_only = detect_only   # camera only: report detections, never move the arm
         self.target = target or None   # colour mode: only this colour (red/green/blue/yellow/cyan); None = first found
@@ -740,12 +736,8 @@ class Vision:
                     self.picks += 1
                     self.log(f"Pick #{self.picks} done" + (f" (after {attempt} retries)" if attempt else ""))
                     return
-<<<<<<< HEAD
-                self.robot.release()
-=======
                 self._research_row(rs, row, "gave_up" if attempt == len(offsets) - 1 else "missed")
-                self.robot.pump_off()
->>>>>>> c3ddac684bf275871499d14d0512cd62dd38c48f
+                self.robot.release()
                 self.log(f"Grab missed at x={tx:.1f} y={ty:.1f}; object still at x={seen[0]:.1f} y={seen[1]:.1f}, retrying")
                 x, y, uv = seen[0], seen[1], (seen[2], seen[3])
             # Without this the object is detected again straight away and the whole retry list restarts,
@@ -807,22 +799,6 @@ class Vision:
         over the bin forever is worse than letting go a little high, which is logged instead."""
         r, ev = self.robot, self.pick_stop
         g = self._geometry()
-<<<<<<< HEAD
-        DROP_COORDS, HOME_POSE = g["drop_coords"], g["observe_pose"]
-        r.call("send_coords", DROP_COORDS[zone], 40, 1)
-        r.wait_in_position(DROP_COORDS[zone], 1, stop_event=ev)
-        if mode == "shape":
-            # Flat cards flutter when released from 20 cm up and can land back on a marker:
-            # lower them to just above the bin before letting go.
-            low = list(DROP_COORDS[zone])
-            low[2] -= 55
-            r.call("send_coords", low, 30, 1)
-            r.wait_in_position(low, 1, stop_event=ev)
-        r.release()
-        time.sleep(0.5)
-        r.call("send_angles", HOME_POSE, 25)
-        r.wait_in_position(HOME_POSE, 0, stop_event=ev)
-=======
         above_bin = list(g["drop_coords"][zone])
         release = list(above_bin)
         release[2] = self._release_z(above_bin[2])
@@ -841,8 +817,8 @@ class Vision:
         if now and now[2] - release[2] > 15:
             self.log(f"Arm stopped at z={now[2]:.1f}, {now[2] - release[2]:.0f} mm above the release height "
                      f"{release[2]:.1f}; releasing there (check the release height in the vision panel)")
-        r.pump_off()
-        time.sleep(0.8)                                  # let the vacuum vent so the object settles before the lift
+        r.release()
+        time.sleep(0.8)                                  # let the object settle (vacuum vents / gripper opens) before the lift
 
         # Lift straight out of the bin before swinging back, so the rim is not clipped.
         r.call("send_coords", above_bin, 25, 1)
@@ -852,7 +828,6 @@ class Vision:
             r.call("send_angles", home, 25)
             r.wait_in_position(home, 0, stop_event=ev)
         return True
->>>>>>> c3ddac684bf275871499d14d0512cd62dd38c48f
 
     def _detect_now(self, label, mode, near=None):
         """Run the detector once on the latest frame. Returns (x, y, u, v) of the object or None.

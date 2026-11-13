@@ -18,6 +18,9 @@ class FakeArm:
     def pump_off(self):
         pass
 
+    def release(self):
+        pass
+
 
 @pytest.fixture
 def vision(tmp_path):
