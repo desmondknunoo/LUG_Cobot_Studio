@@ -40,6 +40,25 @@ HSV = {
     "cyan": (np.array([78, 43, 46]), np.array([99, 255, 255])),
 }
 COLOR_ZONE = {"yellow": 3, "red": 0, "cyan": 2, "blue": 2, "green": 1}
+
+
+def colour_ranges(custom=None):
+    """Colour name -> list of (lo, hi) HSV ranges. `custom` (the vision config's "hsv") replaces the
+    defaults for a camera whose colours differ: {"red": [[[0, 40, 80], [10, 255, 255]], [[150, 40, 80],
+    [179, 255, 255]]], ...}, or one [lo, hi] pair per colour. Its order is the detection order."""
+    out = {}
+    for name, rng in (custom or HSV).items():
+        if name not in COLOR_ZONE:
+            raise ValueError(f"unknown colour {name!r}; known: {', '.join(COLOR_ZONE)}")
+        pairs = [rng] if len(rng) == 2 and len(rng[0]) == 3 and not hasattr(rng[0][0], "__len__") else rng
+        ranges = []
+        for lo, hi in pairs:
+            lo, hi = np.array(lo, dtype=np.uint8), np.array(hi, dtype=np.uint8)
+            if lo.shape != (3,) or hi.shape != (3,) or (lo > hi).any():
+                raise ValueError(f"bad HSV range for {name}: {lo.tolist()}..{hi.tolist()}")
+            ranges.append((lo, hi))
+        out[name] = ranges
+    return out
 SHAPE_ZONE = {"circle": 0, "square": 1, "rectangle": 2, "triangle": 3}
 
 MODES = ("color", "shape", "yolov5", "qr", "image")
@@ -146,6 +165,9 @@ class Vision:
             cfg["camera_index"] = saved.get("camera_index", cfg["camera_index"])
             cfg["release_z"] = saved.get("release_z")   # taught soft-drop height in the bins (tool Z, mm); None = not taught
             cfg["calib"] = [p for p in saved.get("calib", []) if all(k in p for k in ("u", "v", "X", "Y"))]
+            if saved.get("hsv"):
+                colour_ranges(saved["hsv"])            # a broken table falls back to the defaults
+                cfg["hsv"] = saved["hsv"]
             cfg["research"] = research_settings(saved)
             for m in MODES:
                 cfg["modes"][m].update(saved.get("modes", {}).get(m, {}))
@@ -163,6 +185,10 @@ class Vision:
         if "release_z" in new_cfg:   # None / "" clears it: drops fall back to lowering drop_lower_mm
             z = new_cfg["release_z"]
             self.cfg["release_z"] = None if z in (None, "") else self._check_release_z(float(z))
+        if "hsv" in new_cfg:     # per-camera colour ranges; None / {} goes back to the defaults
+            if new_cfg["hsv"]:
+                colour_ranges(new_cfg["hsv"])
+            self.cfg["hsv"] = new_cfg["hsv"] or None
         if "calib" in new_cfg:   # replace the learned camera->arm points (empty list clears them)
             self.cfg["calib"] = [p for p in new_cfg["calib"] if all(k in p for k in ("u", "v", "X", "Y"))][-40:]
             self._fit = None
@@ -983,14 +1009,17 @@ class Vision:
         used by the grab check) the blob closest to that spot is returned instead of the largest."""
         hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
         target = getattr(self, "target", None)
-        wanted = [(target, HSV[target])] if target in HSV else list(HSV.items())
+        table = colour_ranges((getattr(self, "cfg", None) or {}).get("hsv"))
+        wanted = [(target, table[target])] if target in table else list(table.items())
         lim = min(img.shape[0], img.shape[1])
         calibrated = bool(getattr(self, "ratio", 0))
-        for name, (lo, hi) in wanted:
-            mask = cv2.inRange(hsv, lo, hi)
-            erosion = cv2.erode(mask, np.ones((1, 1), np.uint8), iterations=2)
-            dilation = cv2.dilate(erosion, np.ones((1, 1), np.uint8), iterations=2)
-            contours, _ = cv2.findContours(dilation, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        for name, ranges in wanted:
+            mask = cv2.inRange(hsv, *ranges[0])
+            for lo, hi in ranges[1:]:                       # e.g. red on both ends of the hue circle
+                mask |= cv2.inRange(hsv, lo, hi)
+            # Remove speckles (wood grain, shadow edges) so they neither count as a cube nor join one.
+            mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+            contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
             cands = []
             for c in sorted(contours, key=cv2.contourArea, reverse=True):
                 x, y, w, h = cv2.boundingRect(c)

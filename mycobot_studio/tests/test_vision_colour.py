@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 import pytest
 
-from mycobot_studio.vision.aikit_vision import HSV, Vision
+from mycobot_studio.vision.aikit_vision import HSV, Vision, colour_ranges
 
 
 @pytest.fixture
@@ -42,6 +42,54 @@ def test_yellow_and_green_ranges_do_not_overlap():
 def test_cube_hue_gets_the_right_colour(vision, hue, expected):
     res = vision.color_detect(frame((200, 200, 60, hue_bgr(hue))))
     assert res is not None and res[2] == expected
+
+
+# A camera whose white balance turns yellow green-ish and red pinkish (measured on the 320's USB camera).
+CAMERA_320 = {"yellow": [[25, 40, 190], [50, 255, 255]],
+              "red": [[[0, 20, 120], [10, 255, 255]], [[135, 20, 120], [179, 255, 255]]],
+              "green": [[65, 130, 30], [95, 255, 255]],
+              "blue": [[97, 150, 80], [125, 255, 255]]}
+
+
+def hsv_bgr(h, s, v):
+    return tuple(int(c) for c in cv2.cvtColor(np.uint8([[[h, s, v]]]), cv2.COLOR_HSV2BGR)[0, 0])
+
+
+@pytest.mark.parametrize("hsv,expected", [((38, 105, 237), "yellow"), ((163, 66, 190), "red"),
+                                          ((141, 33, 225), "red"), ((5, 150, 200), "red"),
+                                          ((87, 255, 90), "green"), ((101, 255, 240), "blue")])
+def test_camera_colour_table_from_the_vision_config(vision, hsv, expected):
+    vision.cfg["hsv"] = CAMERA_320
+    res = vision.color_detect(frame((200, 200, 80, hsv_bgr(*hsv))))
+    assert res is not None and res[2] == expected
+
+
+def test_the_default_table_misreads_that_camera(vision):
+    """Why the 320 needs its own table: its yellow lands in the default green range."""
+    assert vision.color_detect(frame((200, 200, 80, hsv_bgr(38, 105, 237))))[2] == "green"
+
+
+def test_pale_table_and_dark_shadow_are_not_cubes(vision):
+    vision.cfg["hsv"] = CAMERA_320
+    img = frame((200, 200, 120, hsv_bgr(100, 53, 208)),   # bluish-grey wood
+                (80, 80, 60, hsv_bgr(85, 61, 60)))         # dark teal shadow
+    assert vision.color_detect(img) is None
+
+
+def test_adjacent_cubes_get_their_own_boxes(vision):
+    vision.cfg["hsv"] = CAMERA_320
+    vision.target = "green"
+    img = frame((160, 200, 80, hsv_bgr(38, 105, 237)), (240, 200, 80, hsv_bgr(87, 255, 90)))
+    x, _, label, _ = vision.color_detect(img)
+    assert label == "green" and abs(x - 240) < 3
+
+
+def test_bad_colour_tables_are_refused(vision, tmp_path):
+    with pytest.raises(ValueError):
+        colour_ranges({"purple": [[0, 0, 0], [10, 255, 255]]})
+    with pytest.raises(ValueError):
+        colour_ranges({"red": [[20, 0, 0], [10, 255, 255]]})
+    assert list(colour_ranges(None)) == list(HSV)
 
 
 def test_skipped_cube_is_passed_over_for_the_next_one(vision):
